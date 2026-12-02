@@ -179,23 +179,11 @@ try await clientA.attach(doc, ["color": "blue", "cursor": ["x": 0, "y": 0]], .ma
 
 Since v0.7.29, a Document attached again under a key this client attached before — and a restored Document that the server purged — keeps its own presence. Before, `getMyPresence()` was `nil` and the client was missing from `getPresences()` for the whole session, while other clients still saw it. The SDK puts `initialPresence` again after the attach response, as one extra presence change that adds no undo entry. It does nothing when presence is disabled, and a failure of that put is logged without failing the attach.
 
-##### When attach throws `.errDocumentAlreadyAttached`
+##### When the server refuses an attach with `ErrDocumentAlreadyAttached`
 
-If an attach fails after the server has registered it — typically because the attach response was lost — the server may keep the attachment while the SDK treats the key as free. A later attach of the same key by the same client is then refused with `YorkieError` code `.errDocumentAlreadyAttached` until the client is deactivated. This is not the same as `.errAlreadyAttached`, which the SDK throws on its own when the key is already attached or being attached on this client.
+If an attach fails after the server has registered it — typically because the attach response was lost — the server may keep the attachment while the SDK treats the key as free. A later attach of the same key by the same client is then refused with the server error `ErrDocumentAlreadyAttached` until the client is deactivated. `attach` rethrows the server's `ConnectError` (code `failedPrecondition`) with that code in its error details. In v0.7.29 an app has no public API to read the code: `YorkieError` and the helpers that decode it are internal to the SDK. This is not the same as `.errAlreadyAttached`, which the SDK throws on its own when the key is already attached or being attached on this client.
 
-The SDK does not recover from it for you: detaching the stale attachment could remove the document when the project has `RemoveOnDetach` and no other client has it attached, and a detach resets the checkpoint, so a retried attach would send the pending changes a second time and other clients would apply them twice. An app can recover by creating a new `Client` and attaching a new `Document` with the same key on it:
-
-```swift
-do {
-    try await client.attach(doc, initialPresence)
-} catch let error as YorkieError where error.code == .errDocumentAlreadyAttached {
-    // The server still holds the earlier attachment of this client. Use a new client.
-    let newClient = Client("{{API_ADDR}}", ClientOptions(apiKey: "xxxxxxxxxxxxxxxxxxxx"))
-    try await newClient.activate()
-    let newDoc = Document(key: docKey)
-    try await newClient.attach(newDoc, initialPresence)
-}
-```
+The SDK does not recover from it for you: detaching the stale attachment could remove the document when the project has `RemoveOnDetach` and no other client has it attached, and a detach resets the checkpoint, so a retried attach would send the pending changes a second time and other clients would apply them twice. An app can recover by creating and activating a new `Client` and attaching a new `Document` with the same key on it.
 
 The old attachment stays on the server until housekeeping deactivates the old client, as for a client that crashed. Do not detach it as a way to recover, for the reasons above.
 
@@ -1071,7 +1059,7 @@ try await doc.update { root, _ in
 }
 ```
 
-Since v0.7.29, a counter also applies a `Double` delta, as the Go server and the JS SDK do — for example the `increase(1.5)` of a JS peer. The delta is truncated toward zero and wrapped at the counter's width, so `1.5` adds 1, and a NaN or infinite delta changes nothing. Before, a pulled change carrying a `Double` delta failed the whole sync. `JSONCounter.increase(value:)` called with a `Double` follows the same rule, and a NaN, an infinity or a value outside the counter's range no longer crashes the process: a NaN or an infinity is logged and ignored. `IncreaseOpInfo.value` is that truncated delta wrapped to 64 bits; for an `Int32` counter given a delta outside the `Int32` range it is not the change in the counter's value, so read the counter instead.
+Since v0.7.29, a counter also applies a `Double` delta, as the Go server and the JS SDK do — for example the `increase(1.5)` of a JS peer. The delta is truncated toward zero and wrapped at the counter's width, so `1.5` adds 1, and a NaN or infinite delta changes nothing. Before, a pulled change carrying a `Double` delta failed the whole sync. `JSONCounter.increase(value:)` called with a `Double` follows the same rule, and a NaN, an infinity or a value outside the counter's range no longer crashes the process: a NaN or an infinity is logged and ignored. For a local increase, `IncreaseOpInfo.value` is the delta after it is truncated and wrapped at the counter's width, so it matches the change in the counter's value. For a `Double` delta from another client it is wrapped only to 64 bits: for an `Int32` counter given a delta outside the `Int32` range it is not the change in the counter's value, so read the counter instead.
 
 #### JSONDedupCounter
 
