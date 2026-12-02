@@ -111,6 +111,8 @@ When the client is no longer needed, you can deactivate it to release resources 
 try await client.deactivate()
 ```
 
+Since v0.7.27, `deactivate()` also tears down an attachment that a later attach of the same key displaced, so its Watch stream no longer outlives the client. A late `ErrClientNotFound` or `ErrClientNotActivated` that belongs to an earlier session of the client no longer deactivates a session that was started afterwards, and an `attach` that loses its session while it is in flight throws `.errClientNotActivated`.
+
 This will detach all documents attached to the client for efficient [garbage collection](https://github.com/yorkie-team/yorkie/blob/main/docs/design/garbage-collection.md).
 
 ### Document
@@ -174,6 +176,16 @@ The `attach` method accepts several options:
 ```swift
 try await clientA.attach(doc, ["color": "blue", "cursor": ["x": 0, "y": 0]], .manual)
 ```
+
+Since v0.7.29, a Document attached again under a key this client attached before — and a restored Document that the server purged — keeps its own presence. Before, `getMyPresence()` was `nil` and the client was missing from `getPresences()` for the whole session, while other clients still saw it. The SDK puts `initialPresence` again after the attach response, as one extra presence change that adds no undo entry. It does nothing when presence is disabled, and a failure of that put is logged without failing the attach.
+
+##### When the server refuses an attach with `ErrDocumentAlreadyAttached`
+
+If an attach fails after the server has registered it — typically because the attach response was lost — the server may keep the attachment while the SDK treats the key as free. A later attach of the same key by the same client is then refused with the server error `ErrDocumentAlreadyAttached` until the client is deactivated. `attach` rethrows the server's `ConnectError` (code `failedPrecondition`) with that code in its error details. In v0.7.29 an app has no public API to read the code: `YorkieError` and the helpers that decode it are internal to the SDK. This is not the same as `.errAlreadyAttached`, which the SDK throws on its own when the key is already attached or being attached on this client.
+
+The SDK does not recover from it for you: detaching the stale attachment could remove the document when the project has `RemoveOnDetach` and no other client has it attached, and a detach resets the checkpoint, so a retried attach would send the pending changes a second time and other clients would apply them twice. An app can recover by creating and activating a new `Client` and attaching a new `Document` with the same key on it.
+
+The old attachment stays on the server until housekeeping deactivates the old client, as for a client that crashed. Do not detach it as a way to recover, for the reasons above.
 
 <Alert status="warning">
 Since v0.7.25, when the client key is generated (no `ClientOptions.key`), edits made to a Document before `attach` are re-issued to the client's actor on attach. Positions, element ids or other identifiers taken from the Document before attaching no longer resolve afterwards; read them again once `attach` returns. With an explicit `ClientOptions.key`, pre-attach edits keep their original actor.
@@ -384,6 +396,8 @@ Under the hood, `root` in the `update` function creates a `change`, a set of ope
 
 `update` throws when the change cannot be applied to the Document — for example, a `JSONTree` edit at an index that splits a UTF-16 surrogate pair throws a `YorkieError` with code `.errInvalidArgument`. Since v0.7.24 the error reaches the caller instead of being swallowed, and the Document is left as it was before the callback ran.
 
+`doc.toJSON()` returns the Document as JSON text, and since v0.7.29 it is always valid JSON: an apostrophe is written as itself (it used to be `\'`, so text such as "don't" could not be parsed), other control characters below U+0020 are written as `\u00XX`, object keys are escaped, and a NaN or infinite `Double` is written as `null`.
+
 You can get the contents of the Document using `doc.getRoot()`.
 
 ```swift
@@ -393,6 +407,8 @@ print(root.obj!)                        // {"name":"yorkie","age":14}
 print((root.obj as! JSONObject).name!)  // yorkie
 print(root.counter!)                    // 1
 ```
+
+Since v0.7.29, iterating a `JSONArray` visits every element: a `null` element is yielded as `NSNull()` instead of ending the loop, and `elements()` yields a counter, text or tree element as its wrapper (`JSONCounter`, `JSONText`, `JSONTree`) instead of ending the sequence there.
 
 #### Subscribing to Document
 
@@ -462,7 +478,7 @@ Ensure your application processes these snapshot events correctly to maintain do
 </Alert>
 
 <Alert status="warning">
-When a change from another client cannot be applied, sync fails with a `YorkieError` whose code is `.errChangeApplyFailed`. Its message names the document, the change and the operation that failed, and includes the original error. The change is not skipped: the server sends it again on the next sync, so the error repeats until the cause is fixed. Since v0.7.26 there is one exception, as on the server: an increase of a `JSONDedupCounter` that cannot be applied — one without an actor, or by a value other than 1 — is skipped when it comes from another client, so it cannot stop the document from syncing. The same increase made locally still throws.
+When a change from another client cannot be applied, sync fails with a `YorkieError` whose code is `.errChangeApplyFailed`. Its message names the document, the change and the operation that failed, and includes the original error. The change is not skipped: the server sends it again on the next sync, so the error repeats until the cause is fixed. Since v0.7.26 there is one exception, as on the server: an increase of a `JSONDedupCounter` that cannot be applied — one without an actor, or by a value other than 1 — is skipped when it comes from another client, so it cannot stop the document from syncing. Since v0.7.29 the same holds for a `JSONCounter`: an increase from another client whose value is not a primitive, or whose delta the counter refuses (for example a string), is skipped with a warning in the log. The same increase made locally, by `undo()` or by `redo()` still throws, and an increase whose target is missing or is not a counter still fails for every source.
 </Alert>
 
 <Alert status="warning">
@@ -805,6 +821,13 @@ if case .object(let root) = try YSON.parse(revision.snapshot), let title = root[
 }
 ```
 
+`YSON.parse(_:)` follows the JS SDK's parser:
+
+- Since v0.7.28, an object key in the `__yson_` namespace (for example `__yson_type`) is plain data and keeps its key. Before, such a key was read as a type marker, so the value was mis-typed or the parse failed with `invalid YSON <marker> format`.
+- A key repeated in one object keeps its last value, as `JSON.parse` does. Before, it kept the first.
+- `YSONTextNode` and `YSONTreeNode` have a `rawAttrs: YSONValue?` property holding the `attrs` exactly as parsed: an object with values of any type, or an array. `attrs` stays a convenience view. For a Text node it is the object form of `rawAttrs`; for a Tree node it is only the string-valued entries. A Tree node whose attrs hold a non-string value therefore gives the string subset (possibly `[:]`) instead of `nil`, and an array-valued `attrs` gives `nil`. In Tree attrs and array-valued Text attrs, a constructor such as `Int(1)` is typed, and an invalid one such as `Int(1.5)` keeps its raw value instead of failing the parse.
+- `treeToXML` skips attributes whose value is not a string.
+
 **Restoring a Revision**
 
 ```swift
@@ -1019,6 +1042,8 @@ The main methods are:
 - `toXML()` and `toJSON()`: Read the tree's content.
 - `indexToPath(_:)`, `pathToIndex(_:)`, `indexRangeToPosRange(_:)` and `posRangeToIndexRange(_:)`: Convert between indexes, paths and positions. Share positions, not indexes, through presence, as with `JSONText` [selections](#selection-using-presence).
 
+Since v0.7.27, `styleByPath` throws a `YorkieError` with code `.errInvalidArgument` ("unacceptable path") for a path that names no node, such as one past the last child. It never styles the parent in its place.
+
 See the [Rich Text Editor example](https://github.com/yorkie-team/yorkie-ios-sdk/tree/main/Examples/RichTextEditor) for a complete editor built on `JSONTree`.
 
 #### JSONCounter
@@ -1033,6 +1058,8 @@ try await doc.update { root, _ in
     (root.counter as? JSONCounter<Int64>)?.increase(value: -4)  // {"counter":2}
 }
 ```
+
+Since v0.7.29, a counter also applies a `Double` delta, as the Go server and the JS SDK do — for example the `increase(1.5)` of a JS peer. The delta is truncated toward zero and wrapped at the counter's width, so `1.5` adds 1, and a NaN or infinite delta changes nothing. Before, a pulled change carrying a `Double` delta failed the whole sync. `JSONCounter.increase(value:)` called with a `Double` follows the same rule, and a NaN, an infinity or a value outside the counter's range no longer crashes the process: a NaN or an infinity is logged and ignored. For a local increase, `IncreaseOpInfo.value` is the delta after it is truncated and wrapped at the counter's width, so it matches the change in the counter's value. For a `Double` delta from another client it is wrapped only to 64 bits: for an `Int32` counter given a delta outside the `Int32` range it is not the change in the counter's value, so read the counter instead.
 
 #### JSONDedupCounter
 
@@ -1250,6 +1277,8 @@ try await client.detachChannel(channel)
 
 This is a local cleanup — the server reclaims the session automatically once heartbeats stop.
 
+Since v0.7.27, detaching through a `Channel` object that a newer `Channel` of the same key has replaced throws `.errNotAttached` instead of detaching the newer one. A channel that is attached again while an earlier detach of its key is still pending stays attached.
+
 #### Use Cases
 
 Channels are ideal for:
@@ -1304,6 +1333,10 @@ try await doc.update { root, _ in
     (root.likes as? JSONCounter<Int64>)?.increase(value: 1)
 }
 ```
+
+#### Team Chat
+
+The [Chat example](https://github.com/yorkie-team/yorkie-ios-sdk/tree/main/Examples/Chat), added in v0.7.29, is a SwiftUI app ported from the JS React chat example. It has channels, messages, emoji reactions, threads, presence with a typing line, and an offline switch built on `SyncMode.manual`. It uses the same document keys and data shape as the JS example, so an iOS and a JS client can share a room. Pass `-roomKey <key>` to use a private room and `-serverAddress <url>` to use a server other than `http://localhost:8080`.
 
 #### Live Cursor Tracking
 
