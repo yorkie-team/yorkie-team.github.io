@@ -126,6 +126,34 @@ scope.launch {
 
 The document is attached before the initializers run, so if one throws, the returned `Deferred` resolves to a failure but the document stays attached; detach it as usual.
 
+**Own presence on a re-attach**
+
+Since v0.7.29, a `Document` attached again under a key this client attached before keeps its own presence. Before, after you attached a key, detached it and attached a new `Document` with the same key on one `Client`, `myPresence` stayed empty and the client was missing from `presences` for the whole session, while other clients still saw it. After the attach response is applied, `attachDocument` puts `initialPresence` again when the document has no presence of its own. This costs one extra presence change on such a re-attach, adds no undo entry, and does nothing when presence is disabled by the request or the server. A document restored from offline storage is left as it was, unless the server purged it. A failure of the put is logged and does not fail the attach.
+
+**ErrDocumentAlreadyAttached**
+
+If an attach fails after the server has registered it — for example because the attach response was lost — the server may keep the attachment while the SDK treats the key as free. A later attach of the same key by the same client is then refused until the client is deactivated. Since v0.7.29 the returned `Deferred` resolves to `Result.failure` holding a `YorkieException` whose `code` is `YorkieException.Code.ErrDocumentAlreadyAttached`, with the server's message, so you can handle it without depending on connect-kotlin. It is not the same as `ErrAlreadyAttached`, which the SDK reports itself when the key is already attached, or being attached, on this client.
+
+The SDK does not recover from it for you: detaching the stale attachment could remove the document when the project has `RemoveOnDetach` and no other client has it attached, and a detach resets the checkpoint, so a retried attach would push the pending changes a second time and other clients would apply them twice. Deactivating the client goes through the same detach on the server, so it carries the same risks. An app can recover with a new `Client`, as the [Chat example](https://github.com/yorkie-team/yorkie-android-sdk/tree/main/examples/chat) does:
+
+```kotlin
+scope.launch {
+    client.attachDocument(document, initialPresence = presence).await().onFailure { error ->
+        if (error is YorkieException && error.code == YorkieException.Code.ErrDocumentAlreadyAttached) {
+            // The server still holds the earlier attachment of this client. Use a new client.
+            val newClient = Client(
+                host = "{{API_ADDR}}",
+                options = Client.Options(apiKey = "your-api-key"),
+            )
+            newClient.activateAsync().await()
+            newClient.attachDocument(Document(documentKey), initialPresence = presence).await()
+        }
+    }
+}
+```
+
+The old attachment stays on the server until housekeeping deactivates the old client, as for a client that crashed. The Chat example stops the old client locally with `Client.close()` and never detaches or deactivates it.
+
 #### Detaching Documents
 
 Detach a document from the client. The client no longer synchronizes the document with the server. This is important for garbage collection to clean up CRDT tombstones.
@@ -256,6 +284,14 @@ scope.launch {
 
 `listRevisions` leaves `snapshot` empty; use `getRevision` to read it.
 
+To read a snapshot as data, parse it with `dev.yorkie.document.yson.parse`, which returns a `YsonValue`. Since v0.7.28 it follows the JS SDK's parser:
+
+- A key repeated in one object keeps its last value, as `JSON.parse` does.
+- `YsonTextNode` and `YsonTreeNode` have a `rawAttrs: YsonValue?` property holding the `attrs` exactly as parsed: a `YsonValue.YsonObject` with values of any type, or a `YsonValue.YsonArray`; `null` when absent or of any other shape. `attrs` stays the legacy view. For a Text node it is the entries of an object `rawAttrs` (`null` for an array); for a Tree node it is only the string-valued entries (`null` for an array). Tree attrs with non-string values used to appear in `attrs` as the `toString()` of each value, such as `YsonNumber(value=1.0)`; read them from `rawAttrs` now.
+- Array-valued Text attrs no longer throw `invalid text node format`, and array-valued Tree attrs are no longer dropped; both are kept in `rawAttrs`. A Text node's `attrs` that is a string, number, boolean or `null` is dropped, as in JS.
+- `treeToXML` renders string attributes only and skips the others.
+- `copy(attrs = ...)` on a node does not update `rawAttrs`; use `copy(rawAttrs = ...)`.
+
 <Alert status="warning">
 Restoring replaces the entire document state and cannot be undone automatically. Consider creating a new revision before restoring to preserve the current state.
 </Alert>
@@ -279,6 +315,8 @@ scope.launch {
     client.deactivateAsync(Client.DeactivateOptions(keepalive = true)).await()
 }
 ```
+
+Since v0.7.27, `deactivateAsync` also tears down an attachment that a later attach of the same key wrote over, which stayed `Attached` before. A late `ErrClientNotFound`, `ErrClientNotActivated` or one-shot `ErrUnauthenticated` from an earlier session of the client, and a late sync, detach or remove response from it, no longer deactivate or change a client that was activated again afterwards. `attachDocument` and `attachChannel` fail with `ErrClientNotActivated` when the client is deactivated, or activated again, while the attach is in flight; nothing is registered. A client that only uses channels now resumes syncing when it attaches a channel after a completed deactivate; before, that channel was never refreshed.
 
 #### Client Options
 
@@ -514,6 +552,8 @@ val json = document.toJson()
 println("Document JSON: $json")
 ```
 
+Since v0.7.29, `Document.toJson()`, `JsonElement.toJson()` and `toString()` always return valid JSON. A Tree node's text, type and attribute keys and values are escaped, so a `"` or `\` in tree text no longer makes the whole document unparseable. Control characters below U+0020 are written as `\u00xx` and a lone surrogate as `\udxxx`, and the short escapes (`\n \r \b \t \f \\ \"`) are unchanged. Parsing the output gives back the same strings, but code that compared the raw output with text holding those characters must expect the escape sequences. A `Double` that is `NaN` is still printed as a bare `NaN`.
+
 #### Subscribing to Document Events
 
 Subscribe to document events to be notified when changes occur, either locally or from other clients.
@@ -555,7 +595,7 @@ scope.launch {
 `Document.Event` is a sealed interface. `WriteRejected` was added in v0.7.25, and `Document.Event.Reason.WriteDenied` and `LogDiscontinuity` were added to the `LocalChangesDropped` reasons in v0.7.25 and v0.7.20. A `when` over the events or over `Reason` that is used as an expression, or that lists every case, will not compile until it handles the new case; add an `else` branch so later additions do not break the build again.
 </Alert>
 
-When a change from another client cannot be applied, sync fails with a `YorkieException` whose code is `ErrChangeApplyFailed`. Its message names the document, the change and the operation that failed, and includes the original error. The change is not skipped: the server sends it again on the next sync, so the error repeats until the cause is fixed. Since v0.7.26 there is one exception, as on the server: an increase of a [`JsonDedupCounter`](#jsoncounter) that cannot be applied — one without an actor, or by a value other than 1 — is skipped when it comes from another client, so it cannot stop the document from syncing. The same increase made locally still fails the update.
+When a change from another client cannot be applied, sync fails with a `YorkieException` whose code is `ErrChangeApplyFailed`. Its message names the document, the change and the operation that failed, and includes the original error. The change is not skipped: the server sends it again on the next sync, so the error repeats until the cause is fixed. Since v0.7.26 there is one exception, as on the server: an increase of a [`JsonDedupCounter`](#jsoncounter) that cannot be applied — one without an actor, or by a value other than 1 — is skipped when it comes from another client, so it cannot stop the document from syncing. The same increase made locally still fails the update. Since v0.7.29 the same holds for a [`JsonCounter`](#jsoncounter): an increase from another client whose value is not a primitive, or whose delta the counter refuses, is skipped, and the SDK logs `[Increase] skipped a remote increase that cannot apply` (without the value) once per skip site. A local update, undo or redo still fails. An increase on a missing target, or on an element that is not a counter, now fails with `YorkieException(ErrInvalidArgument)` for every source, as in the Go, JS and iOS SDKs; before, the Android SDK only logged it. On a pull that surfaces as `ErrChangeApplyFailed`.
 
 **events(targetPath)**
 
@@ -1122,6 +1162,8 @@ val likes = root.getAs<JsonCounter>("likes")
 val count = likes.value  // CounterValue (Int or Long)
 ```
 
+Since v0.7.29, a counter also applies a `Double` delta that arrives from another client, as the Go server and the JS SDK do — for example the `increase(1.5)` of a JS peer. The delta is truncated toward zero and wrapped at the counter's width (32 bits for an `Int` counter, 64 bits for a `Long` counter), so `1.5` adds 1, and a `NaN` or infinite delta changes nothing. Before, such a change was refused. `JsonCounter.increase` itself still accepts only `Int` and `Long`. For a remote `Double` delta, `Document.Event.RemoteChange` carries an `OperationInfo.IncreaseOpInfo` whose `value` is a `Double`: do not cast it to `Int` or `Long`.
+
 **Use Cases:**
 
 JsonCounter is ideal for:
@@ -1267,6 +1309,8 @@ scope.launch {
     }.await()
 }
 ```
+
+Since v0.7.27, `styleByPath` throws `IllegalArgumentException("unacceptable path")` for a path that names no node; before, a path one past the last child styled the parent. Every path method (`styleByPath`, `removeStyleByPath`, `splitByPath`, `mergeByPath`, `editByPath`, `pathToIndex` and `pathToPos`) rejects a negative path element with the same exception, where it used to resolve one index early.
 
 `edit(fromIndex, toIndex, splitLevel, vararg contents)` and `editByPath(fromPath, toPath, vararg contents, splitLevel)` also take a `splitLevel` that splits the ancestors at the start position up to that many levels, the way pressing Enter in a paragraph does.
 
@@ -1472,6 +1516,23 @@ scope.launch {
 }
 ```
 
+**Presence values:**
+
+A presence value is a `String`, and a value you put reads back exactly as you set it. Since v0.7.29 the SDK encodes and decodes it on the wire, as the Go, JS and iOS SDKs do, so that peers read the same value:
+
+- Text that is valid JSON and is not a string literal — an object, an array, a number, `true`, `false` or `null`, so `"123"`, `"true"`, `"null"` and `"[1]"` too — is sent as that JSON type. A JS or iOS peer reads a number, a boolean, `null` or an array, not a string. The `Map<String, String>` API cannot send such text as a JSON string.
+- Everything else — plain text, the empty string, a quoted string, and nesting deeper than 100 levels — is sent as a JSON string. A JSON string literal such as `"\"Alice\""` is encoded again, so it reads back with its quotes.
+- On read, a JSON string gives its content and anything else gives the wire text. A bare `null` stays the text `null`.
+- The 4 KiB accounting that decides whether a presence update can be sent as a patch counts the encoded size.
+
+Behaviour changes to handle:
+
+1. A string written by another SDK (`"a"` on the wire) now reads as `a`, not `"a"`. An app that stripped those quotes itself, or parsed the quoted form, must be updated.
+2. A value that is already a JSON string literal is encoded again, so an app that pre-quoted its strings now sends the quotes to its peers. Put plain text and read plain text instead.
+3. An older Android client still sees the quotes around the text values of a v0.7.29 client, as it does for JS, Go and iOS peers, and, on a server v0.7.29 or later, for its own values. Upgrade every Android client of a document together. Presence stored raw by older SDK versions still reads unchanged.
+
+Since v0.7.29, a document attached again under a key the client attached before also keeps its own presence; see [Attaching Documents](#attaching-documents).
+
 #### Reading Presence
 
 `document.myPresence` returns this client's presence, or an empty map while the document is not attached. `document.presences` is a `StateFlow<Presences>` of the online clients' presences, including this client's, keyed by actor ID.
@@ -1554,6 +1615,10 @@ scope.launch {
         }
 }
 ```
+
+#### Chat Example
+
+The [Chat example](https://github.com/yorkie-team/yorkie-android-sdk/tree/main/examples/chat), added in v0.7.29, is a Compose app ported from the JS React chat example. It has channels, messages, threads, emoji reactions that merge when two people react at once, presence with a typing line, and an offline switch built on `SyncMode.Manual`. It uses the same document keys and data shape as the JS example, so an Android and a JS client can share a room. Set `YORKIE_SERVER_URL` and `YORKIE_API_KEY` in `local.properties` to point it at your server.
 
 ### Channel
 
@@ -1656,6 +1721,8 @@ scope.launch {
     client.detachChannel(channel).await()
 }
 ```
+
+Since v0.7.27, `detachChannel` through a `Channel` that no longer holds its key, or through a key that a `Document` holds, resolves to `Result.failure` with `YorkieException(ErrDocumentNotAttached)`. Before, it tore down the key's current attachment. For a working example, see the [Channel example](https://github.com/yorkie-team/yorkie-android-sdk/tree/main/examples/channel), added in v0.7.27, which lists rooms with `peekChannel` and attaches and detaches a channel as the user enters and leaves a room.
 
 ### Reference
 
