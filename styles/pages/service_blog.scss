@@ -1,0 +1,1308 @@
+@use '../base/mixins-lib';
+@use '../base/variables';
+
+// The blog: an index of posts and a post page that opens with a spec sheet.
+// Everything here uses the gray scale and peer hues as custom properties, so
+// both themes come from the same rules. Secondary text uses gray-700: gray-600
+// on paper is under 4.5:1.
+
+$prose-width: 680px;
+$aside-width: 240px;
+// About 70 characters of 17px Pretendard.
+$text-width: 600px;
+
+.blog_page {
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: variables.$spacing_56 variables.$spacing_40 variables.$spacing_96;
+    box-sizing: border-box;
+
+    @include mixins-lib.tabletStart() {
+      padding: variables.$spacing_40 variables.$spacing_32 variables.$spacing_72;
+    }
+
+    @include mixins-lib.mobileStart() {
+      padding: variables.$spacing_32 variables.$spacing_16 variables.$spacing_56;
+    }
+  }
+
+  ::selection {
+    background: var(--orange-alpha-light);
+    color: var(--gray-900);
+  }
+}
+
+// Ink text with a hairline underline that darkens on hover. Orange stays for
+// the brand, the active nav and contents items, and the spec sheet's lead row.
+@mixin inkLink {
+  color: var(--gray-900);
+  text-decoration: underline;
+  text-decoration-color: var(--gray-400);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.2s;
+
+  &:hover {
+    text-decoration-color: var(--gray-900);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+// Labels inside the spec sheet and the index; not used above headings.
+@mixin fieldLabel {
+  color: var(--gray-700);
+  @include mixins-lib.rfonts(12, 20, 600);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ---------- Index ---------- */
+
+.blog_index {
+  &_head {
+    padding-bottom: variables.$spacing_40;
+    border-bottom: 1px solid var(--gray-400);
+  }
+
+  &_title {
+    color: var(--gray-900);
+    @include mixins-lib.rfonts(56, 64, 800);
+
+    @include mixins-lib.mobileStart() {
+      @include mixins-lib.rfonts(40, 48, 800);
+    }
+  }
+
+  &_lede {
+    max-width: 640px;
+    margin-top: variables.$spacing_16;
+    color: var(--gray-800);
+    @include mixins-lib.rfonts(20, 30, 400);
+
+    @include mixins-lib.mobileStart() {
+      @include mixins-lib.rfonts(17, 28, 400);
+    }
+  }
+}
+
+.blog_list {
+  &_item {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: variables.$spacing_48;
+    padding: variables.$spacing_40 0;
+    border-bottom: 1px solid var(--gray-300);
+
+    @include mixins-lib.tabletStart() {
+      grid-template-columns: minmax(0, 1fr);
+      gap: variables.$spacing_8;
+    }
+  }
+
+  &_meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 6px;
+    color: var(--gray-700);
+    @include mixins-lib.rfonts(14, 22, 500);
+
+    @include mixins-lib.tabletStart() {
+      flex-direction: row;
+      gap: variables.$spacing_16;
+    }
+  }
+
+  &_title {
+    max-width: 760px;
+    @include mixins-lib.rfonts(30, 38, 700);
+    text-wrap: balance;
+
+    @include mixins-lib.mobileStart() {
+      @include mixins-lib.rfonts(24, 32, 700);
+    }
+  }
+
+  &_link {
+    color: var(--gray-900);
+    text-decoration: none;
+    text-underline-offset: 6px;
+    text-decoration-thickness: 2px;
+
+    &:hover {
+      text-decoration: underline;
+      text-decoration-color: var(--gray-400);
+    }
+  }
+
+  &_desc {
+    max-width: $prose-width;
+    margin-top: variables.$spacing_16;
+    color: var(--gray-800);
+    @include mixins-lib.rfonts(17, 28, 400);
+  }
+
+  &_spec {
+    display: grid;
+    gap: variables.$spacing_8;
+    max-width: $prose-width;
+    margin-top: variables.$spacing_24;
+    padding: variables.$spacing_16 0 0;
+    border-top: 1px solid var(--gray-300);
+
+    > div {
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr);
+      gap: variables.$spacing_16;
+    }
+
+    dt {
+      @include fieldLabel;
+    }
+
+    dd {
+      color: var(--gray-800);
+      @include mixins-lib.rfonts(15, 22, 400);
+    }
+  }
+
+  &_read {
+    display: block;
+    margin-top: variables.$spacing_16;
+    color: var(--gray-700);
+    @include mixins-lib.rfonts(14, 22, 500);
+  }
+}
+
+/* ---------- Post: head ---------- */
+
+.blog_crumb {
+  margin-bottom: variables.$spacing_24;
+  color: var(--gray-700);
+  @include mixins-lib.rfonts(14, 22, 500);
+
+  &_link {
+    @include inkLink;
+  }
+}
+
+.blog_post_top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: variables.$spacing_64;
+  align-items: start;
+
+  @media screen and (max-width: 1199px) {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: variables.$spacing_40;
+  }
+
+  @include mixins-lib.tabletStart() {
+    grid-template-columns: minmax(0, 1fr);
+    gap: variables.$spacing_32;
+  }
+}
+
+.blog_post_title {
+  color: var(--gray-900);
+  @include mixins-lib.rfonts(52, 60, 800);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+
+  @media screen and (max-width: 1199px) {
+    @include mixins-lib.rfonts(44, 52, 800);
+  }
+
+  @include mixins-lib.mobileStart() {
+    @include mixins-lib.rfonts(32, 40, 800);
+  }
+}
+
+.blog_post_lede {
+  max-width: 640px;
+  margin-top: variables.$spacing_24;
+  color: var(--gray-800);
+  @include mixins-lib.rfonts(20, 30, 400);
+  text-wrap: pretty;
+
+  @include mixins-lib.mobileStart() {
+    @include mixins-lib.rfonts(17, 28, 400);
+  }
+}
+
+.blog_post_byline {
+  margin-top: variables.$spacing_24;
+  color: var(--gray-700);
+  @include mixins-lib.rfonts(14, 22, 500);
+}
+
+.blog_spec {
+  margin: 0;
+  border: 1px solid var(--gray-400);
+  border-radius: 8px;
+  background: var(--gray-000);
+  overflow: hidden;
+
+  &_row {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: variables.$spacing_16;
+    padding: 14px variables.$spacing_16;
+
+    & + & {
+      border-top: 1px solid var(--gray-300);
+    }
+
+    dt {
+      @include fieldLabel;
+      padding-top: 1px;
+    }
+
+    dd {
+      margin: 0;
+      color: var(--gray-900);
+      @include mixins-lib.rfonts(15, 22, 400);
+    }
+
+    // The problem is the line a reader decides on, so it leads.
+    &.is_lead {
+      background: var(--gray-50);
+
+      dt {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        align-self: start;
+        color: var(--gray-900);
+
+        &::before {
+          flex: none;
+          width: 6px;
+          height: 6px;
+          border-radius: 0;
+          background: var(--orange-0);
+          content: '';
+        }
+      }
+
+      dd {
+        font-weight: 600;
+      }
+    }
+  }
+
+  &_links {
+    display: grid;
+    gap: 4px;
+  }
+
+  &_link {
+    @include inkLink;
+  }
+}
+
+/* ---------- Post: body ---------- */
+
+.blog_post_body {
+  display: grid;
+  grid-template-columns: minmax(0, $prose-width) $aside-width;
+  justify-content: space-between;
+  gap: variables.$spacing_64;
+  margin-top: variables.$spacing_40;
+  padding-top: variables.$spacing_32;
+  border-top: 1px solid var(--gray-300);
+
+  @media screen and (max-width: 1199px) {
+    grid-template-columns: minmax(0, $prose-width);
+    justify-content: start;
+  }
+}
+
+.blog_post_aside {
+  @media screen and (max-width: 1199px) {
+    display: none;
+  }
+}
+
+.blog_toc {
+  position: sticky;
+  top: calc(#{variables.$pcHeader} + #{variables.$spacing_32});
+
+  &_title {
+    display: block;
+    margin-bottom: variables.$spacing_8;
+    color: var(--gray-900);
+    @include mixins-lib.rfonts(14, 22, 600);
+  }
+
+  &_list {
+    display: grid;
+    gap: 2px;
+  }
+
+  // Below 1200px the rail is gone and the list sits above the article, folded.
+  &.is_inline {
+    position: static;
+    display: none;
+    margin-top: variables.$spacing_32;
+    border: 1px solid var(--gray-400);
+    border-radius: 8px;
+
+    @media screen and (max-width: 1199px) {
+      display: block;
+    }
+
+    .blog_toc_summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 44px;
+      padding: 0 variables.$spacing_16;
+      color: var(--gray-900);
+      @include mixins-lib.rfonts(14, 22, 600);
+      list-style: none;
+      cursor: pointer;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      &::after {
+        width: 16px;
+        height: 16px;
+        background-color: currentColor;
+        mask: url('/assets/icons/icon_arrow.svg') center / 12px no-repeat;
+        transition: transform 0.2s;
+        content: '';
+
+        @media (prefers-reduced-motion: reduce) {
+          transition: none;
+        }
+      }
+    }
+
+    &[open] .blog_toc_summary::after {
+      transform: rotate(180deg);
+    }
+
+    .blog_toc_list {
+      padding: 0 variables.$spacing_16 12px;
+    }
+  }
+
+  &_link {
+    display: block;
+    padding: 4px 0;
+    color: var(--gray-700);
+    @include mixins-lib.rfonts(14, 22, 500);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--gray-900);
+    }
+
+    // An underline marks the current section; a weight change would re-wrap entries.
+    &.is_active {
+      color: var(--gray-900);
+      text-decoration: underline;
+      text-decoration-color: var(--orange-0);
+      text-decoration-thickness: 2px;
+      text-underline-offset: 4px;
+    }
+  }
+}
+
+.blog_prose {
+  min-width: 0;
+  color: var(--gray-800);
+  overflow-wrap: break-word;
+
+  > *:first-child {
+    margin-top: 0;
+  }
+
+  // Running text keeps a 65 to 75 character measure; figures, tables and code
+  // use the full column.
+  > p,
+  > ul,
+  > ol,
+  > h2,
+  > h3 {
+    max-width: $text-width;
+  }
+
+  > p,
+  > ul > li,
+  > ol > li {
+    @include mixins-lib.rfonts(17, 30, 400);
+
+    @include mixins-lib.mobileStart() {
+      @include mixins-lib.rfonts(16, 28, 400);
+    }
+  }
+
+  > p {
+    margin: 0 0 variables.$spacing_24;
+  }
+
+  h2,
+  h3 {
+    color: var(--gray-900);
+    scroll-margin-top: calc(#{variables.$pcHeader} + #{variables.$spacing_24});
+    text-wrap: balance;
+
+    // rehype-autolink-headings wraps each heading in a link; it reads as a heading, not a link.
+    a,
+    .docs_link {
+      color: inherit;
+      text-decoration: none;
+    }
+  }
+
+  h2 {
+    margin: variables.$spacing_72 0 variables.$spacing_16;
+    @include mixins-lib.rfonts(28, 36, 700);
+
+    @include mixins-lib.mobileStart() {
+      margin-top: variables.$spacing_56;
+      @include mixins-lib.rfonts(24, 32, 700);
+    }
+  }
+
+  h3 {
+    margin: variables.$spacing_48 0 variables.$spacing_16;
+    @include mixins-lib.rfonts(20, 28, 600);
+  }
+
+  strong {
+    color: var(--gray-900);
+    font-weight: 600;
+  }
+
+  > ul,
+  > ol {
+    margin: 0 0 variables.$spacing_24;
+    padding-left: variables.$spacing_24;
+  }
+
+  > ul {
+    list-style: disc;
+  }
+
+  > ol {
+    list-style: decimal;
+  }
+
+  > ul > li,
+  > ol > li {
+    padding-left: 4px;
+
+    & + li {
+      margin-top: variables.$spacing_8;
+    }
+
+    &::marker {
+      color: var(--gray-700);
+    }
+  }
+
+  .docs_link {
+    @include inkLink;
+  }
+
+  > p code,
+  > ul code,
+  > ol code,
+  .blog_table code {
+    padding: 1px 5px 2px;
+    border: 1px solid var(--gray-300);
+    border-radius: 4px;
+    background: var(--gray-100);
+    color: var(--gray-900);
+    font-family: variables.$font-family-roboto;
+    font-size: 0.82em;
+  }
+
+  .codeblock_box {
+    margin: variables.$spacing_32 0;
+
+    // On a phone the copy button would sit over the first line.
+    @include mixins-lib.mobileStart() {
+      .codeblock {
+        padding-top: 52px;
+      }
+    }
+  }
+
+  .blog_detail {
+    max-width: $text-width;
+    margin: 0 0 variables.$spacing_24;
+    padding: 12px variables.$spacing_16;
+    border: 1px solid var(--gray-300);
+    border-radius: 8px;
+
+    summary {
+      color: var(--gray-900);
+      @include mixins-lib.rfonts(15, 24, 600);
+      cursor: pointer;
+    }
+
+    p {
+      margin: 12px 0 4px;
+      color: var(--gray-800);
+      @include mixins-lib.rfonts(15, 24, 400);
+    }
+  }
+
+  .blog_note {
+    margin: variables.$spacing_32 0;
+    padding: variables.$spacing_16 variables.$spacing_24;
+    border: 1px solid var(--gray-300);
+    border-radius: 8px;
+    background: var(--gray-50);
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+  }
+}
+
+.blog_table {
+  overflow-x: auto;
+  margin: variables.$spacing_32 0;
+
+  table {
+    width: 100%;
+    border: 1px solid var(--gray-400);
+    border-radius: 8px;
+    border-spacing: 0;
+    @include mixins-lib.rfonts(15, 22, 400);
+    text-align: left;
+  }
+
+  th,
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--gray-300);
+    vertical-align: top;
+  }
+
+  th {
+    color: var(--gray-900);
+    background: var(--gray-50);
+    font-weight: 600;
+  }
+
+  tr:last-child td {
+    border-bottom: 0;
+  }
+
+  td:first-child {
+    width: 46%;
+    color: var(--gray-900);
+  }
+}
+
+.blog_post_foot {
+  max-width: $prose-width;
+  margin-top: variables.$spacing_72;
+  padding-top: variables.$spacing_32;
+  border-top: 1px solid var(--gray-300);
+  @include mixins-lib.rfonts(16, 26, 500);
+}
+
+.blog_back {
+  @include inkLink;
+}
+
+.blog_more {
+  display: grid;
+  gap: variables.$spacing_8;
+  margin-top: variables.$spacing_16;
+
+  a {
+    @include inkLink;
+  }
+}
+
+/* ---------- Figures ---------- */
+
+.blog_figure {
+  margin: variables.$spacing_40 0;
+
+  &_body {
+    padding: variables.$spacing_24;
+    border: 1px solid var(--gray-300);
+    border-radius: 8px;
+    background: var(--gray-50);
+
+    @include mixins-lib.mobileStart() {
+      padding: variables.$spacing_16;
+    }
+  }
+
+  &_caption {
+    max-width: $text-width;
+    margin-top: 12px;
+    color: var(--gray-700);
+    @include mixins-lib.rfonts(14, 22, 400);
+  }
+
+  &_number {
+    color: var(--gray-900);
+    font-weight: 600;
+  }
+}
+
+// Step heading: where the reader is, what this step shows, and why it matters.
+.blog_step_head {
+  display: grid;
+  gap: 2px;
+  min-height: 52px;
+  margin-bottom: variables.$spacing_16;
+
+  @include mixins-lib.mobileStart() {
+    min-height: 72px;
+  }
+}
+
+.blog_step_title {
+  color: var(--gray-900);
+  @include mixins-lib.rfonts(17, 26, 600);
+}
+
+.blog_step_note {
+  color: var(--gray-800);
+  @include mixins-lib.rfonts(15, 22, 400);
+}
+
+.blog_scenario {
+  display: grid;
+  gap: variables.$spacing_16;
+
+  &_rows {
+    --row-height: 40px;
+    display: grid;
+    align-content: start;
+    gap: variables.$spacing_8;
+    // Room for the tallest step, so the controls below do not jump.
+    min-height: calc(var(--rows) * var(--row-height) + (var(--rows) - 1) * #{variables.$spacing_8});
+
+    &.has_ids {
+      --row-height: 56px;
+    }
+
+    @include mixins-lib.mobileStart() {
+      --row-height: 64px;
+
+      &.has_ids {
+        --row-height: 76px;
+      }
+    }
+  }
+}
+
+.blog_stepper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px variables.$spacing_16;
+  margin-top: variables.$spacing_16;
+  padding-top: variables.$spacing_16;
+  border-top: 1px solid var(--gray-300);
+
+  &_dots {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  &_count {
+    margin-left: 8px;
+    color: var(--gray-700);
+    @include mixins-lib.rfonts(13, 20, 500);
+    font-variant-numeric: tabular-nums;
+  }
+
+  // A 24px hit area around an 8px dot.
+  &_dot {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+
+    &::before {
+      position: absolute;
+      inset: 8px;
+      border: 1px solid var(--gray-500);
+      border-radius: 50%;
+      background: var(--gray-000);
+      content: '';
+      transition: background-color 0.2s, border-color 0.2s, transform 0.2s;
+    }
+
+    &.is_done::before {
+      border-color: var(--gray-700);
+      background: var(--gray-700);
+    }
+
+    &.is_active::before {
+      border-color: var(--gray-900);
+      background: var(--gray-900);
+      transform: scale(1.25);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--gray-900);
+      outline-offset: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &::before {
+        transition: none;
+      }
+    }
+  }
+
+  &_buttons {
+    display: flex;
+    gap: variables.$spacing_8;
+  }
+
+  &_button {
+    min-width: 64px;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--gray-400);
+    border-radius: 4px;
+    background: var(--gray-000);
+    color: var(--gray-900);
+    font: inherit;
+    @include mixins-lib.rfonts(14, 22, 500);
+    cursor: pointer;
+    transition: background-color 0.2s;
+
+    &:hover:not([aria-disabled='true']) {
+      background: var(--gray-100);
+    }
+
+    // Ink, like the active tab: orange stays for the brand and the spec sheet.
+    &.is_primary {
+      border-color: var(--gray-900);
+      background: var(--gray-900);
+      color: var(--gray-000);
+
+      &:hover:not([aria-disabled='true']) {
+        background: var(--gray-800);
+      }
+    }
+
+    &[aria-disabled='true'] {
+      border-color: var(--gray-300);
+      background: var(--gray-50);
+      color: var(--gray-700);
+      cursor: default;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--gray-900);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+}
+
+.blog_cells {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 6px;
+
+  &_label {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    width: 96px;
+    color: var(--gray-900);
+    @include mixins-lib.rfonts(13, 20, 600);
+
+    &.is_peer_a::before,
+    &.is_peer_b::before {
+      flex: none;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      content: '';
+    }
+
+    &.is_peer_a::before {
+      background: var(--blue-0);
+    }
+
+    &.is_peer_b::before {
+      background: var(--purple-0);
+    }
+
+    @include mixins-lib.mobileStart() {
+      width: 100%;
+    }
+  }
+
+  &_track {
+    display: inline-flex;
+    flex: none;
+    gap: 4px;
+
+    @include mixins-lib.mobileStart() {
+      gap: 3px;
+    }
+  }
+
+  &_note {
+    flex: 1 1 60px;
+    color: var(--gray-900);
+    font-family: variables.$font-family-roboto;
+    @include mixins-lib.rfonts(13, 20, 500);
+  }
+}
+
+.blog_cell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+
+  &_id {
+    min-height: 14px;
+    margin-top: 4px;
+    color: var(--gray-700);
+    font-family: variables.$font-family-roboto;
+    @include mixins-lib.rfonts(10, 14, 400);
+
+    &.is_new {
+      color: var(--gray-900);
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+  }
+}
+
+// One face for cells, legend swatches, and inline mentions.
+.blog_cell_face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 32px;
+  border: 1px solid var(--gray-400);
+  border-radius: 4px;
+  background: var(--gray-000);
+  color: var(--gray-900);
+  font-family: variables.$font-family-roboto;
+  @include mixins-lib.rfonts(14, 20, 500);
+  box-sizing: border-box;
+  transition: background-color 0.3s, border-color 0.3s, color 0.3s;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  @include mixins-lib.mobileStart() {
+    width: 24px;
+    height: 30px;
+    @include mixins-lib.rfonts(13, 20, 500);
+  }
+
+  &.is_peer_a {
+    border-color: var(--blue-0);
+    background-color: var(--blue-alpha-light);
+  }
+
+  &.is_peer_b {
+    border-color: var(--purple-0);
+    background-color: var(--purple-alpha-light);
+  }
+
+  // A tombstone: still in the structure, gone from the document. Its colour
+  // names who deleted it.
+  &.is_removed {
+    --hatch: var(--gray-300);
+    border-style: dashed;
+    background: repeating-linear-gradient(135deg, var(--hatch) 0 2px, transparent 2px 6px), var(--gray-000);
+    color: var(--gray-700);
+    text-decoration: line-through;
+
+    &.is_peer_a {
+      --hatch: var(--blue-alpha-0);
+    }
+
+    &.is_peer_b {
+      --hatch: var(--purple-alpha-0);
+    }
+  }
+
+  &.is_wrong {
+    border: 2px solid var(--gray-900);
+    font-weight: 700;
+    outline: 2px solid var(--gray-900);
+    outline-offset: 2px;
+  }
+
+  &.is_gap {
+    border-style: dashed;
+    border-color: var(--gray-400);
+    background: transparent;
+  }
+
+  &.is_swatch {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+
+    &.is_wrong {
+      outline-offset: 1px;
+      outline-width: 1px;
+    }
+  }
+
+  &.is_inline {
+    width: 24px;
+    height: 26px;
+    margin: 0 4px;
+    vertical-align: middle;
+  }
+}
+
+.blog_legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px variables.$spacing_24;
+  margin-top: variables.$spacing_16;
+
+  &_item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--gray-800);
+    @include mixins-lib.rfonts(13, 20, 400);
+  }
+}
+
+/* Record panel beside the rows (Figure 7) */
+
+.blog_scenario.has_ledger {
+  grid-template-columns: minmax(0, 1fr) 220px;
+  align-items: start;
+
+  @media screen and (max-width: 1199px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// On the wide layout the rows and the record share 632px, so the rows drop
+// their labels onto their own line to keep eight cells in view.
+@media screen and (min-width: 1200px) {
+  .blog_scenario.has_ledger .blog_cells_label {
+    width: 100%;
+  }
+}
+
+.blog_ledger {
+  padding: 12px variables.$spacing_16;
+  border: 1px solid var(--gray-400);
+  border-radius: 8px;
+  background: var(--gray-000);
+
+  &_head {
+    display: flex;
+    align-items: center;
+    color: var(--gray-900);
+    @include mixins-lib.rfonts(14, 22, 600);
+  }
+
+  &_empty {
+    margin-top: 8px;
+    color: var(--gray-700);
+    @include mixins-lib.rfonts(13, 20, 400);
+  }
+
+  &_list {
+    display: grid;
+    gap: 6px;
+    margin: 10px 0 0;
+  }
+
+  &_entry {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 8px;
+    align-items: baseline;
+  }
+
+  &_kind {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--gray-900);
+    @include mixins-lib.rfonts(13, 20, 600);
+
+    &::before {
+      flex: none;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      content: '';
+    }
+
+    &.is_peer_a::before {
+      background: var(--blue-0);
+    }
+
+    &.is_peer_b::before {
+      background: var(--purple-0);
+    }
+  }
+
+  &_text {
+    color: var(--gray-800);
+    @include mixins-lib.rfonts(13, 20, 400);
+  }
+
+  &_entry.is_cancelled &_text {
+    color: var(--gray-700);
+    text-decoration: line-through;
+  }
+
+  &_verdict {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--gray-300);
+    color: var(--gray-900);
+    @include mixins-lib.rfonts(13, 20, 600);
+  }
+}
+
+/* History stacks (Figure 2) */
+
+.blog_stacks_text {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+
+  &_label {
+    color: var(--gray-700);
+    @include mixins-lib.rfonts(13, 20, 600);
+  }
+
+  code {
+    color: var(--gray-900);
+    font-family: variables.$font-family-roboto;
+    @include mixins-lib.rfonts(15, 22, 500);
+  }
+}
+
+.blog_stacks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.blog_stack {
+  border: 1px solid var(--gray-400);
+  border-radius: 8px;
+  background: var(--gray-000);
+  overflow: hidden;
+
+  &_title {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--gray-300);
+    color: var(--gray-900);
+    @include mixins-lib.rfonts(13, 20, 600);
+  }
+
+  &_list {
+    min-height: 64px;
+  }
+
+  &_entry {
+    display: grid;
+    gap: 2px;
+    padding: 10px 12px;
+    animation: blog-stack-in 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+
+    code {
+      color: var(--gray-900);
+      font-family: variables.$font-family-roboto;
+      @include mixins-lib.rfonts(12, 18, 500);
+      overflow-wrap: anywhere;
+    }
+
+    span {
+      color: var(--gray-700);
+      @include mixins-lib.rfonts(12, 18, 400);
+    }
+
+    &.is_empty {
+      color: var(--gray-700);
+      @include mixins-lib.rfonts(13, 20, 400);
+      animation: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+}
+
+@keyframes blog-stack-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* Where a waiting undo lands (Figure 4) */
+
+.blog_ranges_tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: variables.$spacing_24;
+}
+
+.blog_ranges_tab {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--gray-400);
+  border-radius: 4px;
+  background: var(--gray-000);
+  color: var(--gray-800);
+  font: inherit;
+  @include mixins-lib.rfonts(13, 20, 500);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--gray-100);
+  }
+
+  &.is_active {
+    border-color: var(--gray-900);
+    background: var(--gray-900);
+    color: var(--gray-000);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--gray-900);
+    outline-offset: 2px;
+  }
+}
+
+.blog_ranges_stage {
+  --unit: 32px;
+  padding: 4px 0 variables.$spacing_8;
+
+  @include mixins-lib.mobileStart() {
+    --unit: 27px;
+  }
+}
+
+// Cells sit on a grid of slots; a deleted cell collapses into the slot where
+// the deletion started, and everything after it slides left.
+.blog_ranges_text {
+  position: relative;
+  display: block;
+  width: calc(var(--unit) * 10);
+  height: 48px;
+
+  &.is_animated {
+    .blog_ranges_cell {
+      transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s;
+    }
+
+    .blog_ranges_undo {
+      transition: left 0.5s cubic-bezier(0.16, 1, 0.3, 1), width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  }
+}
+
+.blog_ranges_cell {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translateX(calc(var(--slot) * var(--unit)));
+
+  &.is_gone {
+    opacity: 0;
+    transform: translateX(calc(var(--slot) * var(--unit))) scale(0.4);
+  }
+}
+
+// The bracket under the cells: where my waiting undo will act. A point is a caret.
+.blog_ranges_undo {
+  position: absolute;
+  top: 38px;
+  left: calc(var(--from) * var(--unit));
+  width: calc((var(--to) - var(--from)) * var(--unit) - 4px);
+  height: 6px;
+  border: 2px solid var(--blue-0);
+  border-top: 0;
+  border-radius: 0 0 4px 4px;
+  box-sizing: border-box;
+
+  &.is_point {
+    top: -6px;
+    left: calc(var(--from) * var(--unit) - 3px);
+    width: 2px;
+    height: 46px;
+    border: 0;
+    border-radius: 0;
+    background: var(--blue-0);
+  }
+}
+
+.blog_ranges_swatch {
+  width: 24px;
+  height: 6px;
+  border: 2px solid var(--blue-0);
+  border-top: 0;
+  border-radius: 0 0 4px 4px;
+  box-sizing: border-box;
+}
+
+.blog_ranges_foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px variables.$spacing_16;
+  margin-top: variables.$spacing_16;
+  padding-top: variables.$spacing_16;
+  border-top: 1px solid var(--gray-300);
+}
+
+.blog_ranges_rule {
+  flex: 1 1 280px;
+  min-height: 44px;
+  color: var(--gray-800);
+  @include mixins-lib.rfonts(15, 22, 400);
+
+  strong {
+    color: var(--gray-900);
+    font-weight: 600;
+  }
+}
