@@ -507,6 +507,10 @@ export function RangeCases({ n, caption }: { n: number; caption: ReactNode }): R
   // The reader's latest click wins: any click cancels a pending auto-apply.
   const cancelAutoApply = () => window.clearTimeout(autoApply.current);
   useEffect(() => cancelAutoApply, []);
+  // Turning on reduced motion stops a deletion that was about to play.
+  useEffect(() => {
+    if (reduced) cancelAutoApply();
+  }, [reduced]);
 
   // Choosing a case shows it before the deletion, then plays the deletion.
   const chooseCase = (i: number) => {
