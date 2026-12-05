@@ -201,12 +201,12 @@ This also fixed Tree, Yorkie's structure for rich text, which had been giving di
 
 ## When two people delete the same letter
 
-Clearing a tombstone assumes my deletion was the only one. Take `abcdefgh`. B deletes `d` and then undoes it. At the same time, A deletes `defgh` without having seen B's change. A also wanted `d` gone, so the right result is `abc`. With a plain tombstone, B's undo brought `d` back on some clients: A ended with `abcd` and B with `abc`.
+Clearing a tombstone assumes my deletion was the only one. Take `abcdefgh`. B deletes `d` and then undoes it. At the same time, A deletes `defgh`. Neither has seen the other's change when they make it. A also wanted `d` gone, so the right result is `abc`. With a plain tombstone, B's undo brought `d` back on some clients: A ended with `abcd` and B with `abc`.
 
 <Scenario
   n={7}
-  caption="B’s undo crosses out only B’s deletion. A’s deletion still holds, so d stays deleted for everyone."
-  legend={['removedA', 'removedB', 'removedBoth', 'wrong']}
+  caption="B undoes before A’s deletion reaches B. Without a record the clients end up different; with one, B’s undo cancels only B’s deletion and A’s still holds."
+  legend={['removedA', 'removedB', 'wrong']}
   steps={[
     {
       title: 'Both start with abcdefgh',
@@ -224,23 +224,16 @@ Clearing a tombstone assumes my deletion was the only one. Take `abcdefgh`. B de
       ],
     },
     {
-      title: 'Both changes arrive',
-      note: 'Now both clients know that A and B each deleted d.',
+      title: 'B undoes its deletion',
+      note: 'A’s deletion has not reached B yet, so B sees d come back.',
       rows: [
-        { label: 'Client A', peer: 'a', cells: 'a b c d~ e~@a f~@a g~@a h~@a' },
-        { label: 'Client B', peer: 'b', cells: 'a b c d~ e~@a f~@a g~@a h~@a' },
+        { label: 'Client A', peer: 'a', cells: 'a b c d~@a e~@a f~@a g~@a h~@a' },
+        { label: 'Client B', peer: 'b', cells: 'a b c d e f g h' },
       ],
-      ledger: {
-        node: 'd',
-        entries: [
-          { kind: 'delete', peer: 'b', text: 'Deleted by B' },
-          { kind: 'delete', peer: 'a', text: 'Deleted by A' },
-        ],
-      },
     },
     {
-      title: 'B undoes, without a record',
-      note: 'The undo clears d’s tombstone on A’s side too. The two clients disagree.',
+      title: 'Everything arrives, without a record',
+      note: 'On A, B’s undo clears d’s tombstone, though A deleted d too. On B, A’s deletion removes d. The clients disagree.',
       rows: [
         { label: 'Client A', peer: 'a', cells: 'a b c d! e~@a f~@a g~@a h~@a', note: 'abcd' },
         { label: 'Client B', peer: 'b', cells: 'a b c d~@a e~@a f~@a g~@a h~@a', note: 'abc' },
@@ -248,12 +241,12 @@ Clearing a tombstone assumes my deletion was the only one. Take `abcdefgh`. B de
       ledger: {
         node: 'd',
         entries: [],
-        verdict: 'No record: the undo clears the tombstone, whoever else deleted d.',
+        verdict: 'No record: an undo clears the tombstone, whoever else deleted d.',
       },
     },
     {
-      title: 'B undoes, with a record',
-      note: 'Only B’s deletion is crossed out. A’s still holds.',
+      title: 'Everything arrives, with a record',
+      note: 'B’s undo crosses out only B’s deletion. A’s still holds on both clients.',
       rows: [
         { label: 'Client A', peer: 'a', cells: 'a b c d~@a e~@a f~@a g~@a h~@a', note: 'abc' },
         { label: 'Client B', peer: 'b', cells: 'a b c d~@a e~@a f~@a g~@a h~@a', note: 'abc' },
