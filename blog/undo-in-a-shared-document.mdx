@@ -1,0 +1,302 @@
+---
+title: 'How undo works when everyone edits at once'
+description: 'When two people edit the same text, undo has to take back my change and leave yours alone. Here is how Yorkie does it, and the two designs that didn’t work.'
+date: 2026-12-05
+author: 'Yorkie Team'
+topic: 'Text & Tree'
+spec:
+  problem: 'Undo my change without erasing or duplicating yours, and show everyone the same result.'
+  chose: 'Bring back the same deleted letters by their IDs, and keep a record of who deleted each letter.'
+  shipped: 'JS SDK v0.7.13 (Text), v0.7.14 (Tree), v0.7.26 (deletion record, with server v0.7.26).'
+  readNext:
+    - label: 'History API in the JS SDK'
+      href: '/docs/sdks/js-sdk#history-undoredo'
+    - label: 'Tombstones and garbage collection'
+      href: '/docs/internals/crdt-concepts#tombstones'
+    - label: 'The full design document'
+      href: 'https://github.com/yorkie-team/yorkie/blob/main/docs/design/undo-redo.md'
+---
+
+In an editor you use alone, undo is simple. The editor remembers your last change and reverses it. In a shared document that breaks quickly. By the time you press undo, someone else may have typed in front of your text or deleted part of it.
+
+<Scenario
+  n={1}
+  caption="Simple undo reverses the newest change, whoever made it. Yorkie reverses only the change of the person who pressed undo."
+  legend={['a', 'b', 'removedA']}
+  steps={[
+    {
+      title: 'A types XY and B types z',
+      rows: [{ label: 'Document', cells: 'a b c X@a Y@a z@b' }],
+    },
+    {
+      title: 'A presses undo: simple undo',
+      note: 'The newest change was B’s, so B’s z disappears.',
+      rows: [{ label: 'Document', cells: 'a b c X@a Y@a z~@a' }],
+    },
+    {
+      title: 'A presses undo: Yorkie',
+      note: 'Only A’s XY goes away. Everyone sees abcz.',
+      rows: [{ label: 'Document', cells: 'a b c X~@a Y~@a z@b' }],
+    },
+  ]}
+/>
+
+## What undo has to get right
+
+Undo in a shared document has three jobs:
+
+1. **Undo only my changes.** When A presses undo, B's typing stays.
+2. **Land in the right place.** Others keep editing between my change and my undo, and the undo still has to hit the right text.
+3. **Give everyone the same result.** An undo is a change like any other and is sent to everyone. Once everyone has it, everyone sees the same text.
+
+Each client keeps its own history, and other people's changes never enter it. That takes care of the first job. The rest of this post is about the other two.
+
+## Undo is written down while you edit
+
+Yorkie works out how to undo an edit while it applies the edit, because that is the last moment it knows what was there before. If you overwrite a value, it notes the old value. If you delete text, it notes the deleted text.
+
+| You do | Yorkie writes down |
+| --- | --- |
+| Set a key that held `'Alice'` | Set it back to `'Alice'` |
+| Add an item to a list | Remove that item |
+| Increase a counter by 5 | Decrease it by 5 |
+| Type text | Delete that text |
+| Delete text | Bring that text back |
+
+One `doc.update()` becomes one undo step. Pressing undo applies that step as a new change and moves it to the redo stack. Making a new edit clears the redo stack.
+
+<HistoryStacks
+  n={2}
+  caption="The two stacks of one client. Other people’s changes never go onto either stack."
+  steps={[
+    {
+      title: 'Type “Hello”',
+      text: 'Hello',
+      undo: [{ code: 'edit(0, 5, "")', label: 'Deletes “Hello”' }],
+      redo: [],
+    },
+    {
+      title: 'Press undo',
+      note: 'The step runs, and its own reverse goes onto the redo stack.',
+      text: '',
+      undo: [],
+      redo: [{ code: 'edit(0, 0, "Hello")', label: 'Types “Hello” again' }],
+    },
+    {
+      title: 'Press redo',
+      text: 'Hello',
+      undo: [{ code: 'edit(0, 5, "")', label: 'Deletes “Hello”' }],
+      redo: [],
+    },
+    {
+      title: 'Undo, then type “Hi”',
+      note: 'A new edit clears the redo stack.',
+      text: 'Hi',
+      undo: [{ code: 'edit(0, 2, "")', label: 'Deletes “Hi”' }],
+      redo: [],
+    },
+  ]}
+/>
+
+## When someone types in front of you, your spot moves
+
+An undo remembers where to act. If someone inserts text in front of that spot before you press undo, the spot has moved.
+
+<Scenario
+  n={3}
+  caption="B’s insertion pushes everything after it to the right, including the place where A’s undo will put cd back."
+  legend={['b', 'removedA']}
+  steps={[
+    {
+      title: 'A deletes cd',
+      note: 'A’s undo will put cd back at position 2.',
+      rows: [{ label: 'Client A', peer: 'a', cells: 'a b c~@a d~@a e f' }],
+    },
+    {
+      title: 'B’s XY arrives at the front',
+      note: 'The letters slide right. The undo now has to put cd back at position 4.',
+      rows: [{ label: 'Client A', peer: 'a', cells: 'X@b Y@b a b c~@a d~@a e f' }],
+    },
+  ]}
+/>
+
+So whenever a change arrives from someone else, Yorkie checks every waiting undo and adjusts where it points. There are six ways the other person's edit can sit relative to your undo. Pick one below to watch it happen.
+
+<RangeCases
+  n={4}
+  caption="Where a waiting undo ends up after Client B’s deletion arrives. The positions are worked out with the same rules as the JS SDK."
+/>
+
+## Putting back a copy creates doubles
+
+The first version undid a deletion by typing the deleted text back in, as a copy. That is simple, but it fails when two people delete overlapping text and both undo.
+
+<Scenario
+  n={5}
+  caption="Each undo puts back its own copy of the text it deleted, so the overlap comes back twice."
+  legend={['removedA', 'removedB', 'a', 'b', 'wrong']}
+  steps={[
+    {
+      title: 'A and B start with the same text',
+      rows: [
+        { label: 'Client A', peer: 'a', cells: '0 1 2 3 4 5 6 7 8 9' },
+        { label: 'Client B', peer: 'b', cells: '0 1 2 3 4 5 6 7 8 9' },
+      ],
+    },
+    {
+      title: 'A deletes 234567, B deletes 45',
+      rows: [
+        { label: 'Client A', peer: 'a', cells: '0 1 2~@a 3~@a 4~@a 5~@a 6~@a 7~@a 8 9' },
+        { label: 'Client B', peer: 'b', cells: '0 1 2 3 4~@b 5~@b 6 7 8 9' },
+      ],
+    },
+    {
+      title: 'Both undo by putting back copies',
+      note: 'Everyone sees 012345674589. 4 and 5 appear twice.',
+      rows: [
+        { label: 'Client A', peer: 'a', cells: '0 1 2@a#c 3@a#c 4@a#c 5@a#c 6@a#c 7@a#c 4!@b#d 5!@b#d 8 9' },
+        { label: 'Client B', peer: 'b', cells: '0 1 2@a#c 3@a#c 4@a#c 5@a#c 6@a#c 7@a#c 4!@b#d 5!@b#d 8 9' },
+      ],
+    },
+  ]}
+/>
+
+A copy is a new letter, even if it looks the same. Two copies of the same letter are two letters. Whatever position math we did, the doubles stayed.
+
+## Bring back the same letters
+
+Yorkie does not erase deleted text right away. It keeps a **tombstone**, a deleted letter that stays in place so other people's edits can still find their position. So the next idea was to undo a deletion by clearing the tombstone. Two undos of the same letter then bring it back once, because there is only one of it.
+
+That worked for one person and failed with two, because of **garbage collection (GC)**. Once every client has seen a deletion, Yorkie removes the tombstone to save memory. But "everyone has seen the deletion" does not mean "nobody will undo it". Someone can press undo after the tombstone is gone.
+
+The design that shipped brings back the same letters even then. Every letter has an ID. An undo carries the IDs and the text of what it restores. If the tombstone is still there, the undo clears it. If GC already removed it, the undo recreates the letter with its original ID.
+
+<Scenario
+  n={6}
+  caption="The ID under each letter is what tells a copy from the original. Restoring brings back t3 and t4, even after GC cleaned them up."
+  legend={['removedB', 'gap', 'b']}
+  steps={[
+    {
+      title: 'B deletes cd',
+      rows: [{ label: 'Document', cells: 'a b c~@b d~@b e f', ids: ['t1', 't2', 't3', 't4', 't5', 't6'] }],
+    },
+    {
+      title: 'Everyone has seen it, so GC cleans up c and d',
+      rows: [{ label: 'Document', cells: 'a b _ _ e f', ids: ['t1', 't2', '', '', 't5', 't6'] }],
+    },
+    {
+      title: 'Undo by copying',
+      note: 'Same text, but new IDs t9 and t10: these are new letters.',
+      rows: [{ label: 'Document', cells: 'a b c@b d@b e f', ids: ['t1', 't2', '!t9', '!t10', 't5', 't6'] }],
+    },
+    {
+      title: 'Undo by restoring (what Yorkie does)',
+      note: 'The original letters come back with t3 and t4.',
+      rows: [{ label: 'Document', cells: 'a b c d e f', ids: ['t1', 't2', 't3', 't4', 't5', 't6'] }],
+    },
+  ]}
+/>
+
+This also fixed Tree, Yorkie's structure for rich text, which had been giving different results on different clients.
+
+## When two people delete the same letter
+
+Clearing a tombstone assumes my deletion was the only one. Take `abcdefgh`. B deletes `d` and then undoes it. At the same time, A deletes `defgh`. Neither has seen the other's change when they make it. A also wanted `d` gone, so the right result is `abc`. With a plain tombstone, B's undo brought `d` back on some clients: A ended with `abcd` and B with `abc`.
+
+<Scenario
+  n={7}
+  caption="B undoes before A’s deletion reaches B. Without a record the clients end up different; with one, B’s undo cancels only B’s deletion and A’s still holds."
+  legend={['removedA', 'removedB', 'wrong']}
+  steps={[
+    {
+      title: 'Both start with abcdefgh',
+      rows: [
+        { label: 'Client A', peer: 'a', cells: 'a b c d e f g h' },
+        { label: 'Client B', peer: 'b', cells: 'a b c d e f g h' },
+      ],
+    },
+    {
+      title: 'B deletes d, A deletes defgh',
+      note: 'Neither has seen the other’s change yet.',
+      rows: [
+        { label: 'Client A', peer: 'a', cells: 'a b c d~@a e~@a f~@a g~@a h~@a' },
+        { label: 'Client B', peer: 'b', cells: 'a b c d~@b e f g h' },
+      ],
+    },
+    {
+      title: 'B undoes its deletion',
+      note: 'A’s deletion has not reached B yet, so B sees d come back.',
+      rows: [
+        { label: 'Client A', peer: 'a', cells: 'a b c d~@a e~@a f~@a g~@a h~@a' },
+        { label: 'Client B', peer: 'b', cells: 'a b c d e f g h' },
+      ],
+    },
+    {
+      title: 'Everything arrives, without a record',
+      note: 'On A, B’s undo clears d’s tombstone, though A deleted d too. On B, A’s deletion removes d. The clients disagree.',
+      rows: [
+        { label: 'Client A', peer: 'a', cells: 'a b c d! e~@a f~@a g~@a h~@a', note: 'abcd' },
+        { label: 'Client B', peer: 'b', cells: 'a b c d~@a e~@a f~@a g~@a h~@a', note: 'abc' },
+      ],
+      ledger: {
+        node: 'd',
+        entries: [],
+        verdict: 'No record: an undo clears the tombstone, whoever else deleted d.',
+      },
+    },
+    {
+      title: 'Everything arrives, with a record',
+      note: 'B’s undo crosses out only B’s deletion. A’s still holds on both clients.',
+      rows: [
+        { label: 'Client A', peer: 'a', cells: 'a b c d~@a e~@a f~@a g~@a h~@a', note: 'abc' },
+        { label: 'Client B', peer: 'b', cells: 'a b c d~@a e~@a f~@a g~@a h~@a', note: 'abc' },
+      ],
+      ledger: {
+        node: 'd',
+        entries: [
+          { kind: 'delete', peer: 'b', text: 'Deleted by B', cancelled: true },
+          { kind: 'cancel', peer: 'b', text: 'B undid its deletion' },
+          { kind: 'delete', peer: 'a', text: 'Deleted by A' },
+        ],
+        verdict: 'A’s deletion is still active, so d stays deleted.',
+      },
+    },
+  ]}
+/>
+
+Each letter now keeps a short **record** of who deleted it and which deletions were undone:
+
+- An undo cancels only the deletion made by the person who presses undo.
+- A letter stays deleted while any deletion on it is still active.
+- Letters that only one deletion touched store nothing extra.
+
+<details className="blog_detail">
+<summary>More: what changed on the server</summary>
+
+The record travels in the document snapshot as one new field. An older server drops that field, so upgrade the server to v0.7.26 or later before clients on JS SDK v0.7.26 connect, and don't roll it back.
+
+</details>
+
+## What is still open
+
+- **Text deleted by two people at once stays in memory.** Either deletion could still be undone, so Yorkie keeps it.
+- **Undoing a list `set` after a `move` puts the value back at the old position.** A fix needs a protocol change.
+- **Tree edits that split or merge nodes still undo by copying**, so they can produce doubles.
+- **Older JS SDKs and the iOS and Android SDKs don't keep the record yet**, so they can disagree with a newer JS client.
+
+## Try it
+
+```ts
+const doc = new yorkie.Document('notes');
+await client.attach(doc);
+
+doc.update((root) => {
+  root.text = new yorkie.Text();
+  root.text.edit(0, 0, 'Hello');
+});
+
+doc.history.undo(); // reverses only this client's change
+doc.history.redo();
+```
+
+See [History in the JS SDK docs](/docs/sdks/js-sdk#history-undoredo) for the full API, and the [design document](https://github.com/yorkie-team/yorkie/blob/main/docs/design/undo-redo.md) for the details.
