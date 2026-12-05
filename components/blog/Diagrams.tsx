@@ -498,19 +498,23 @@ const RANGE_CASES: Array<RangeCase> = [
 export function RangeCases({ n, caption }: { n: number; caption: ReactNode }): ReactElement {
   const [index, setIndex] = useState(0);
   const [applied, setApplied] = useState(false);
-  const [touched, setTouched] = useState(false);
   const reduced = usePrefersReducedMotion();
+  const autoApply = useRef<number>();
   const current = RANGE_CASES[index];
   const [rf, rt] = current.remote;
   const after = reconcile(current.undo, current.remote);
 
+  // The reader's latest click wins: any click cancels a pending auto-apply.
+  const cancelAutoApply = () => window.clearTimeout(autoApply.current);
+  useEffect(() => cancelAutoApply, []);
+
   // Choosing a case shows it before the deletion, then plays the deletion.
-  useEffect(() => {
+  const chooseCase = (i: number) => {
+    cancelAutoApply();
+    setIndex(i);
     setApplied(false);
-    if (reduced || !touched) return;
-    const timer = window.setTimeout(() => setApplied(true), 700);
-    return () => window.clearTimeout(timer);
-  }, [index, reduced, touched]);
+    if (!reduced) autoApply.current = window.setTimeout(() => setApplied(true), 700);
+  };
 
   // Position in the visible text: deleted characters take no room once applied.
   const slot = (i: number) => {
@@ -528,10 +532,7 @@ export function RangeCases({ n, caption }: { n: number; caption: ReactNode }): R
             type="button"
             className={classNames('blog_ranges_tab', { is_active: i === index })}
             aria-pressed={i === index}
-            onClick={() => {
-              setTouched(true);
-              setIndex(i);
-            }}
+            onClick={() => chooseCase(i)}
           >
             {c.name}
           </button>
@@ -572,7 +573,7 @@ export function RangeCases({ n, caption }: { n: number; caption: ReactNode }): R
           type="button"
           className="blog_stepper_button is_primary"
           onClick={() => {
-            setTouched(true);
+            cancelAutoApply();
             setApplied((a) => !a);
           }}
         >

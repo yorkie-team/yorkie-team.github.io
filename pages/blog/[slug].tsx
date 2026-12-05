@@ -7,6 +7,8 @@ import type { MDXComponents } from 'mdx/types';
 import remarkGfm from 'remark-gfm';
 import rehypeSlug from 'rehype-slug';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
+import { visit } from 'unist-util-visit';
+import rehypeImageMeta from '@/utils/rehypeImageMeta';
 import { Layout, Image } from '@/components';
 import { CustomLink, CustomCodeBlock } from '@/components/docs';
 import { Scenario, HistoryStacks, RangeCases, SpecSheet, OnThisPage } from '@/components/blog';
@@ -109,13 +111,46 @@ export default function BlogPostPage({
   );
 }
 
+type HastNode = {
+  type: string;
+  tagName?: string;
+  value?: string;
+  properties?: Record<string, unknown>;
+  children?: Array<HastNode>;
+};
+
+function textOf(node: HastNode): string {
+  if (node.type === 'text') return node.value || '';
+  return (node.children || []).map(textOf).join('');
+}
+
+/**
+ * Collects the `##` headings for the contents list from the rendered tree,
+ * after rehype-slug, so ids and titles match what the page shows: duplicate
+ * slugs across levels, inline code and links included.
+ */
+function rehypeCollectHeadings(headings: Array<BlogHeading>) {
+  return () => (tree: HastNode) => {
+    visit(tree as any, 'element', (node: HastNode) => {
+      const id = node.properties?.id;
+      if (node.tagName === 'h2' && typeof id === 'string') headings.push({ id, title: textOf(node) });
+    });
+  };
+}
+
 export const getStaticProps: GetStaticProps = async ({ params }) => {
   const slug = params?.slug as string;
-  const { meta, content, headings } = getBlogPost(slug);
+  const { meta, content } = getBlogPost(slug);
+  const headings: Array<BlogHeading> = [];
   const source = await serialize(content, {
     mdxOptions: {
       remarkPlugins: [remarkGfm],
-      rehypePlugins: [rehypeSlug, [rehypeAutolinkHeadings, { test: ['h2', 'h3'], behavior: 'wrap' }]],
+      rehypePlugins: [
+        rehypeImageMeta,
+        rehypeSlug,
+        rehypeCollectHeadings(headings),
+        [rehypeAutolinkHeadings, { test: ['h2', 'h3'], behavior: 'wrap' }],
+      ],
     },
   });
   const others = getBlogPosts()

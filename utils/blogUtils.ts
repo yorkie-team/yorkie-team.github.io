@@ -1,7 +1,6 @@
 import fs from 'fs';
 import path from 'path';
 import matter from 'gray-matter';
-import GithubSlugger from 'github-slugger';
 
 const BLOG_PATH = path.join(process.cwd(), 'blog');
 
@@ -75,25 +74,10 @@ export function getBlogSlugs(): Array<string> {
     .filter((slug) => isPublished(getBlogPost(slug).meta));
 }
 
-export function getBlogPost(slug: string): { meta: BlogMeta; content: string; headings: Array<BlogHeading> } {
+export function getBlogPost(slug: string): { meta: BlogMeta; content: string } {
   const source = fs.readFileSync(path.join(BLOG_PATH, `${slug}.mdx`));
   const { content, data } = matter(source);
-
-  // The same slugger rehype-slug uses, so the ids match the rendered headings.
-  const slugger = new GithubSlugger();
-  const headings: Array<BlogHeading> = [];
-  let inFence = false;
-  for (const line of content.split('\n')) {
-    if (line.startsWith('```')) inFence = !inFence;
-    if (inFence) continue;
-    const match = /^##\s+(.+?)\s*$/.exec(line);
-    if (match) {
-      const title = match[1].replace(/`/g, '');
-      headings.push({ id: slugger.slug(title), title });
-    }
-  }
-
-  return { meta: toMeta(slug, data, content), content, headings };
+  return { meta: toMeta(slug, data, content), content };
 }
 
 export function getBlogPosts(): Array<BlogMeta> {

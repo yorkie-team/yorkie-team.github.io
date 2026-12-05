@@ -866,9 +866,20 @@ $text-width: 600px;
     display: inline-flex;
     flex: none;
     gap: 4px;
+    max-width: 100%;
 
     @include mixins-lib.mobileStart() {
       gap: 3px;
+    }
+
+    // Below 360px twelve cells no longer fit: smaller cells, and the row
+    // scrolls on its own instead of widening the page. The padding keeps the
+    // "should not be there" ring inside the scroll box.
+    @include mixins-lib.mobileXS() {
+      gap: 2px;
+      margin: -4px;
+      padding: 4px;
+      overflow-x: auto;
     }
   }
 
@@ -925,6 +936,13 @@ $text-width: 600px;
     width: 24px;
     height: 30px;
     @include mixins-lib.rfonts(13, 20, 500);
+  }
+
+  @include mixins-lib.mobileXS() {
+    flex: none;
+    width: 20px;
+    height: 28px;
+    @include mixins-lib.rfonts(12, 18, 500);
   }
 
   &.is_peer_a {
@@ -1218,6 +1236,10 @@ $text-width: 600px;
 
   @include mixins-lib.mobileStart() {
     --unit: 27px;
+  }
+
+  @include mixins-lib.mobileXS() {
+    --unit: 23px;
   }
 }
 
