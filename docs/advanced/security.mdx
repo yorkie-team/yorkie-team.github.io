@@ -109,7 +109,7 @@ When a client makes a request, the Yorkie server sends the following JSON payloa
 
 The webhook is called only for the methods enabled in the project settings.
 
-Unlike [Event Webhook](/docs/advanced/event-webhook#verifying-requests) requests, auth webhook requests are not signed and carry no `X-Signature-256` header. Protect the endpoint by other means, such as keeping it on a private network or behind a hard-to-guess URL.
+Since v0.7.29, Yorkie signs auth webhook requests the same way as [Event Webhook](/docs/advanced/event-webhook#verifying-requests) requests: the `X-Signature-256` header carries `sha256=` followed by the hex-encoded HMAC-SHA256 of the raw request body, keyed by the project's secret key. One verifier can check both webhooks. Rotating the project's keys changes the key your webhook server must verify with. Servers before v0.7.29 send auth webhook requests unsigned.
 
 `attributes` is an array with one entry for each document or channel the request touches. Each entry has the resource's `key` and a `verb`; the methods that send a change pack also add `presenceOnly`. Every method sends a single entry, except `Watch`, which sends one per document or channel the stream watches. `ActivateClient` and `DeactivateClient` act on no resource and send `"attributes": null`, so the webhook can only allow or deny them as a whole, based on the token.
 
