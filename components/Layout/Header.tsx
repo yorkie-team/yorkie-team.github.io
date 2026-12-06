@@ -57,6 +57,11 @@ export function Header(): ReactElement {
                 Examples
               </Link>
             </li>
+            <li className={`gnb_item ${pathname.startsWith('/blog') ? 'is_active' : ''}`}>
+              <Link href="/blog" className="link">
+                Blog
+              </Link>
+            </li>
             <li className={`gnb_item ${pathname == '/community' ? 'is_active' : ''}`}>
               <Link href="/community" className="link">
                 Community

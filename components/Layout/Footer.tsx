@@ -135,6 +135,11 @@ export function Footer({ shortFooter }: { shortFooter?: boolean }): ReactElement
             </strong>
             <ul className="site_list">
               <li className="site_item">
+                <Link href="/blog" className="link">
+                  Blog
+                </Link>
+              </li>
+              <li className="site_item">
                 <Link href="https://discord.gg/MVEAwz9sBy" className="link" target="_blank" rel="noreferrer">
                   Discord
                 </Link>

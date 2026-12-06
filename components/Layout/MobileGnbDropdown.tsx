@@ -152,6 +152,14 @@ export function MobileGnbDropdown({ isLoggedIn }: { isLoggedIn: boolean }) {
             </li>
             <li className="dropdown_item">
               <Link
+                href="/blog"
+                className={classNames('dropdown_menu', { is_active: asPath.split('#')[0].startsWith('/blog') })}
+              >
+                <span className="dropdown_text">Blog</span>
+              </Link>
+            </li>
+            <li className="dropdown_item">
+              <Link
                 href="/community"
                 className={classNames('dropdown_menu', { is_active: asPath.split('#')[0] === '/community' })}
               >
