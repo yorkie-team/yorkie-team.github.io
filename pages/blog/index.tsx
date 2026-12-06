@@ -1,7 +1,9 @@
 import type { GetStaticProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
+import classNames from 'classnames';
 import { Layout } from '@/components';
+import { PostCover } from '@/components/blog';
 import { type BlogMeta, getBlogPosts } from '@/utils/blogUtils';
 import { formatBlogDate } from '@/utils/blogDate';
 
@@ -25,7 +27,7 @@ export default function BlogIndexPage({ posts }: { posts: Array<BlogMeta> }) {
         </header>
         <ol className="blog_list">
           {posts.map((post) => (
-            <li key={post.slug} className="blog_list_item">
+            <li key={post.slug} className={classNames('blog_list_item', post.cover && 'has_cover')}>
               <div className="blog_list_meta">
                 <time dateTime={post.date}>{formatBlogDate(post.date)}</time>
                 {post.topic && <span>{post.topic}</span>}
@@ -49,6 +51,7 @@ export default function BlogIndexPage({ posts }: { posts: Array<BlogMeta> }) {
                 </dl>
                 <span className="blog_list_read">{post.readingMinutes} min read</span>
               </div>
+              {post.cover && <PostCover href={`/blog/${post.slug}`} cover={post.cover} />}
             </li>
           ))}
         </ol>
