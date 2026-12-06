@@ -1,7 +1,6 @@
 ---
 title: 'Dashboard Login'
 order: 104
-phase: development
 ---
 
 ## Dashboard Login
@@ -149,6 +148,22 @@ The broker receives the browser at `LoginURL?state=<STATE>`. It must:
 | `jti` | Yes | A unique ID. The Server refuses an assertion whose `jti` it has seen. |
 | `preferred_username` | No | The Yorkie username for a new user. `sub` is used without it. |
 
+The JWT header must say `"alg": "ES256"`. The Server refuses any other algorithm, `none` included, before it picks a key.
+
+#### What the Server Checks
+
+The callback accepts only a `POST` with an `application/x-www-form-urlencoded` body of up to 64 KiB. The Server then refuses the login unless:
+
+- The signature verifies with one of the provider's `PublicKeys`.
+- `iss` equals `Issuer` and `aud` contains `Audience`.
+- `exp` has not passed and `iat` is present, with 5 seconds of clock skew allowed. `exp - iat` is at most 60 seconds.
+- `sub`, `jti`, and `state` are present.
+- `state` was issued by this Server for this provider less than 10 minutes ago, has not been used, and matches the `__Host-yorkie-auth-state` cookie the Server set in the same browser when the login started. This prevents a callback from a login started in another browser from signing this browser in.
+- `jti` has not been used before.
+- On the first login, the username is valid and free (see below).
+
+On success, the Server sets the session cookie and answers `303 See Other` to the Dashboard URL, so the browser follows with a `GET` and the assertion is not posted on.
+
 An example in Go with [golang-jwt](https://github.com/golang-jwt/jwt):
 
 ```go
@@ -198,7 +213,15 @@ db.users.updateOne(
 );
 ```
 
-The user then signs in only through `corp`.
+Check that the command reports `modifiedCount: 1`. The unique index on `auth_provider` and `subject` refuses the update if another user already has that `sub` under `corp`. The user then signs in only through `corp`.
+
+### Limitations
+
+- Yorkie ships no broker. You build and run it for your organization's login system.
+- There is no built-in OIDC support. An OIDC login system connects through a broker like any other.
+- Provider login is for the Dashboard only. The CLI still logs in with a username and password.
+- The Server does not move accounts between providers on its own. Use the update above.
+- Provider login does not change project permissions. Users get access to projects the same way as other users.
 
 ### Troubleshooting
 
