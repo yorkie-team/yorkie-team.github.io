@@ -170,7 +170,7 @@ app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
 ```
 
 <Alert status="warning">
-The signing key is the project's secret key, which also signs [Auth Webhook](/docs/advanced/security#auth-webhook) requests. If you rotate the project's keys, update the key your webhook server uses to verify requests. See [API Keys](/docs/advanced/projects#api-keys) for details on project keys.
+The signing key is the project's secret key, which also signs [Auth Webhook](/docs/advanced/security#auth-webhook) requests on servers v0.7.29 and later. If you rotate the project's keys, update the key your webhook server uses to verify requests. See [API Keys](/docs/advanced/projects#api-keys) for details on project keys.
 </Alert>
 
 ### Example Webhook Server
