@@ -49,6 +49,7 @@ The defaults above suit local development. Before you run the Server anywhere el
 - **Admin token signing key**: The Server signs admin (Dashboard and CLI) tokens with the key given by `--backend-secret-key` or the `YORKIE_BACKEND_SECRET_KEY` environment variable. If neither is set, it generates a random key at startup, so admin tokens stop working whenever the Server restarts. Every node of a cluster must use the same key, and the key must be at least 32 characters.
 - **Default admin user**: On first start, the Server creates the admin user `admin` with the password `admin`. Set `--backend-admin-user` and `--backend-admin-password` before the first start, or log in and change the password with `yorkie passwd`. The flags only apply when the user is created, so changing them later does not change an existing password.
 - **Credentials**: Flag values are visible to anyone who can list the processes on the host. Pass credentials through environment variables instead: `YORKIE_MONGO_CONNECTION_URI` for `--mongo-connection-uri`, `YORKIE_CLUSTER_SECRET` for `--cluster-secret`, and `YORKIE_AUTH_GITHUB_CLIENT_SECRET` for `--auth-github-client-secret`.
+- **Dashboard login**: Users sign in to the Dashboard with a username and password by default. To add GitHub or your organization's SSO, see [Dashboard Login](/docs/self-hosted-server/dashboard-login).
 
 ```bash
 $ export YORKIE_BACKEND_SECRET_KEY="$(openssl rand -base64 32)"
