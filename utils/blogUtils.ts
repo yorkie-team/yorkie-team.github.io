@@ -21,6 +21,16 @@ export type BlogSpec = {
   readNext: Array<BlogLink>;
 };
 
+/**
+ * The picture beside a post in the index: a still from one of its figures,
+ * drawn with the same cells so it follows the theme and stays sharp. `cells`
+ * uses the figure syntax (see `parseCells` in components/blog/Diagrams.tsx).
+ */
+export type BlogCoverSpec = {
+  caption: string;
+  rows: Array<{ label: string; cells: string }>;
+};
+
 export type BlogMeta = {
   slug: string;
   title: string;
@@ -30,6 +40,7 @@ export type BlogMeta = {
   topic: string;
   readingMinutes: number;
   spec: BlogSpec;
+  cover: BlogCoverSpec | null;
   phase: string;
 };
 
@@ -64,6 +75,8 @@ function toMeta(slug: string, data: Record<string, any>, content: string): BlogM
     topic: data.topic || '',
     readingMinutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)),
     spec: data.spec,
+    // getStaticProps cannot serialize undefined.
+    cover: data.cover || null,
     phase: data.phase || '',
   };
 }

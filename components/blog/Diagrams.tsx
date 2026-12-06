@@ -216,7 +216,7 @@ export type RowSpec = {
  * One row of cells. Between renders it slides surviving cells from where they
  * were to where they are (a FLIP animation), and fades new cells in.
  */
-function CellRow({ label, peer, cells, ids, note, animate }: RowSpec & { animate: boolean }): ReactElement {
+export function CellRow({ label, peer, cells, ids, note, animate }: RowSpec & { animate: boolean }): ReactElement {
   const parsed = parseCells(cells, ids);
   const nodes = useRef(new Map<string, HTMLSpanElement>());
   const lastLeft = useRef(new Map<string, number>());

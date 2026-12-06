@@ -15,6 +15,13 @@ spec:
       href: '/docs/internals/crdt-concepts#tombstones'
     - label: 'The full design document'
       href: 'https://github.com/yorkie-team/yorkie/blob/main/docs/design/undo-redo.md'
+cover:
+  caption: 'A presses undo. Simple undo erases B’s z; Yorkie takes back only A’s XY.'
+  rows:
+    - label: 'Simple undo'
+      cells: 'a b c X@a Y@a z~!@a'
+    - label: 'Yorkie'
+      cells: 'a b c X~@a Y~@a z@b'
 ---
 
 In an editor you use alone, undo is simple. The editor remembers your last change and reverses it. In a shared document that breaks quickly. By the time you press undo, someone else may have typed in front of your text or deleted part of it.
