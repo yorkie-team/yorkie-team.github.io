@@ -158,9 +158,9 @@ The callback accepts only a `POST` with an `application/x-www-form-urlencoded` b
 - `iss` equals `Issuer` and `aud` contains `Audience`.
 - `exp` has not passed and `iat` is present, with 5 seconds of clock skew allowed. `exp - iat` is at most 60 seconds.
 - `sub`, `jti`, and `state` are present.
-- `state` was issued by this Server for this provider less than 10 minutes ago, has not been used, and matches the `__Host-yorkie-auth-state` cookie the Server set in the same browser when the login started. This stops another site from starting or forwarding a login.
+- `state` was issued by this Server for this provider less than 10 minutes ago, has not been used, and matches the `__Host-yorkie-auth-state` cookie the Server set in the same browser when the login started. This prevents a callback from a login started in another browser from signing this browser in.
 - `jti` has not been used before.
-- The username is valid and free (see below).
+- On the first login, the username is valid and free (see below).
 
 On success, the Server sets the session cookie and answers `303 See Other` to the Dashboard URL, so the browser follows with a `GET` and the assertion is not posted on.
 
