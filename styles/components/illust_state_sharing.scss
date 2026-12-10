@@ -8,8 +8,8 @@
 .illust_state_sharing {
   --iss-alice: var(--blue-0);
   --iss-alice-tint: var(--blue-alpha-light);
-  --iss-york: var(--purple-0);
-  --iss-york-tint: var(--purple-alpha-light);
+  --iss-bob: var(--purple-0);
+  --iss-bob-tint: var(--purple-alpha-light);
   --iss-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   overflow: hidden;
@@ -38,9 +38,9 @@
       --iss-peer-tint: var(--iss-alice-tint);
     }
 
-    &--york {
-      --iss-peer: var(--iss-york);
-      --iss-peer-tint: var(--iss-york-tint);
+    &--bob {
+      --iss-peer: var(--iss-bob);
+      --iss-peer-tint: var(--iss-bob-tint);
     }
   }
 
@@ -205,17 +205,17 @@
     background: var(--iss-alice);
   }
 
-  .iss_author--york .iss_author_dot {
-    background: var(--iss-york);
+  .iss_author--bob .iss_author_dot {
+    background: var(--iss-bob);
   }
 
-  // Row states. "Write spec" is checked by York; "Ship v1" is added by Alice.
+  // Row states. "Write spec" is checked by Bob; "Ship v1" is added by Alice.
   @mixin checked {
-    background: var(--iss-york-tint);
+    background: var(--iss-bob-tint);
 
     .iss_box {
-      border-color: var(--iss-york);
-      background: var(--iss-york);
+      border-color: var(--iss-bob);
+      background: var(--iss-bob);
 
       .iss_icon {
         opacity: 1;
@@ -251,13 +251,13 @@
     transform: translateY(-6px);
   }
 
-  &.is-from1 .iss_window--york .iss_row--spec,
+  &.is-from1 .iss_window--bob .iss_row--spec,
   &.is-from4 .iss_window--alice .iss_row--spec {
     @include checked;
   }
 
   &.is-from1 .iss_window--alice .iss_row--ship,
-  &.is-from4 .iss_window--york .iss_row--ship {
+  &.is-from4 .iss_window--bob .iss_row--ship {
     @include added;
   }
 
@@ -400,11 +400,11 @@
     background: var(--iss-alice);
   }
 
-  .iss_runner--york .iss_packet {
-    background: var(--iss-york);
+  .iss_runner--bob .iss_packet {
+    background: var(--iss-bob);
   }
 
-  // Forward = toward York's side (left to right), reverse = toward Alice's side.
+  // Forward = toward Bob's side (left to right), reverse = toward Alice's side.
   &.is-step2 .iss_track--left .iss_runner--out,
   &.is-step3 .iss_track--right .iss_runner--back {
     animation: iss-forward 1.1s var(--iss-ease) forwards;
@@ -528,7 +528,7 @@
     @media screen and (min-width: variables.$tabletMin) {
       .iss_stage {
         grid-template-areas:
-          'alice york'
+          'alice bob'
           'tl tr'
           'server server';
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -539,8 +539,8 @@
         grid-area: alice;
       }
 
-      .iss_window--york {
-        grid-area: york;
+      .iss_window--bob {
+        grid-area: bob;
       }
 
       .iss_track--left {

@@ -4,13 +4,13 @@ import classNames from 'classnames';
 
 export type FlexibleDocumentMotionType = 'common' | 'text' | 'counter';
 
-type PeerId = 'alice' | 'york' | 'tim';
+type PeerId = 'alice' | 'bob' | 'carol';
 
-// Peer hues shared by every illustration on /products: Alice blue, York purple, Tim red.
-const PEERS: Record<PeerId, { name: string; hue: 'blue' | 'purple' | 'red' }> = {
+// Peer hues shared by every illustration on /products: Alice blue, Bob purple, Carol green.
+const PEERS: Record<PeerId, { name: string; hue: 'blue' | 'purple' | 'green' }> = {
   alice: { name: 'Alice', hue: 'blue' },
-  york: { name: 'York', hue: 'purple' },
-  tim: { name: 'Tim', hue: 'red' },
+  bob: { name: 'Bob', hue: 'purple' },
+  carol: { name: 'Carol', hue: 'green' },
 };
 
 type Tok = {
@@ -69,28 +69,28 @@ const COMMON_FRAMES: Array<Frame> = [
   },
   {
     step: 1,
-    peer: 'york',
+    peer: 'bob',
     code: "root.obj = {'str':'a'}",
     entries: [
       { id: 'num', key: 'num', value: numValue() },
-      { id: 'obj', key: 'obj', value: flashAll(objValue(), 'york'), isNew: true, tag: 'york' },
+      { id: 'obj', key: 'obj', value: flashAll(objValue(), 'bob'), isNew: true, tag: 'bob' },
     ],
     hold: 2000,
   },
   {
     step: 2,
-    peer: 'tim',
+    peer: 'carol',
     code: "root.arr = ['1', '2']",
     entries: [
       { id: 'num', key: 'num', value: numValue() },
       { id: 'obj', key: 'obj', value: objValue() },
-      { id: 'arr', key: 'arr', value: flashAll(arrValue(), 'tim'), isNew: true, tag: 'tim' },
+      { id: 'arr', key: 'arr', value: flashAll(arrValue(), 'carol'), isNew: true, tag: 'carol' },
     ],
     hold: 3200,
   },
 ];
 
-// Mirrors TEXT_CODE: Alice creates the Text and types 'hello', then York replaces 'h' with 'H'.
+// Mirrors TEXT_CODE: Alice creates the Text and types 'hello', then Bob replaces 'h' with 'H'.
 const TYPED = 'hello';
 const TEXT_FRAMES: Array<Frame> = [
   idle(),
@@ -125,28 +125,28 @@ const TEXT_FRAMES: Array<Frame> = [
   })),
   {
     step: 2,
-    peer: 'york',
+    peer: 'bob',
     code: "root.text.edit(0, 1, 'H')",
     entries: [
       {
         id: 'text',
         key: 'text',
-        value: [str('"'), str('h', 'select', 'york'), caret('york'), str('ello'), caret('alice'), str('"')],
-        tag: 'york',
+        value: [str('"'), str('h', 'select', 'bob'), caret('bob'), str('ello'), caret('alice'), str('"')],
+        tag: 'bob',
       },
     ],
     hold: 900,
   },
   {
     step: 3,
-    peer: 'york',
+    peer: 'bob',
     code: "root.text.edit(0, 1, 'H')",
     entries: [
       {
         id: 'text',
         key: 'text',
-        value: [str('"'), str('H', 'flash', 'york'), caret('york'), str('ello'), caret('alice'), str('"')],
-        tag: 'york',
+        value: [str('"'), str('H', 'flash', 'bob'), caret('bob'), str('ello'), caret('alice'), str('"')],
+        tag: 'bob',
       },
     ],
     hold: 3200,
@@ -174,8 +174,8 @@ const counterFrame = (step: number, peer: PeerId, code: string, value: string, d
 const COUNTER_FRAMES: Array<Frame> = [
   idle(),
   counterFrame(0, 'alice', 'root.cnt = new yorkie.Counter(1)', '1'),
-  counterFrame(1, 'york', 'root.cnt.increase(2)', '3', '+2'),
-  counterFrame(2, 'tim', 'root.cnt.increase(3)', '6', '+3'),
+  counterFrame(1, 'bob', 'root.cnt.increase(2)', '3', '+2'),
+  counterFrame(2, 'carol', 'root.cnt.increase(3)', '6', '+3'),
   counterFrame(3, 'alice', 'root.cnt.increase(-4)', '2', '-4'),
 ];
 
@@ -186,17 +186,17 @@ const FRAMES: Record<FlexibleDocumentMotionType, Array<Frame>> = {
 };
 
 const TYPE_PEERS: Record<FlexibleDocumentMotionType, Array<PeerId>> = {
-  common: ['alice', 'york', 'tim'],
-  text: ['alice', 'york'],
-  counter: ['alice', 'york', 'tim'],
+  common: ['alice', 'bob', 'carol'],
+  text: ['alice', 'bob'],
+  counter: ['alice', 'bob', 'carol'],
 };
 
 const LABELS: Record<FlexibleDocumentMotionType, string> = {
   common:
-    'A shared Yorkie Document shown as JSON. Alice sets "num" to 1, York adds "obj" with "str": "a", and Tim adds "arr" with ["1", "2"].',
-  text: 'A shared Yorkie Document shown as JSON. Alice creates "text" and types "hello", then York replaces "h" with "H", giving "Hello".',
+    'A shared Yorkie Document shown as JSON. Alice sets "num" to 1, Bob adds "obj" with "str": "a", and Carol adds "arr" with ["1", "2"].',
+  text: 'A shared Yorkie Document shown as JSON. Alice creates "text" and types "hello", then Bob replaces "h" with "H", giving "Hello".',
   counter:
-    'A shared Yorkie Document shown as JSON. Alice creates the counter "cnt" at 1, York increases it by 2, Tim by 3, and Alice by -4, ending at 2.',
+    'A shared Yorkie Document shown as JSON. Alice creates the counter "cnt" at 1, Bob increases it by 2, Carol by 3, and Alice by -4, ending at 2.',
 };
 
 const CursorTag = ({ peer }: { peer: PeerId }) => (

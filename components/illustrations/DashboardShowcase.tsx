@@ -57,7 +57,7 @@ const todoLine = (text: string, done: boolean, last: boolean) => (
   </>
 );
 
-// Sample document `todo-1` after Alice and York have both edited it.
+// Sample document `todo-1` after Alice and Bob have both edited it.
 const ROOT_LINES: Line[] = [
   { id: 'open', indent: 0, content: p('{') },
   {
@@ -71,7 +71,7 @@ const ROOT_LINES: Line[] = [
     ),
   },
   { id: 'milk', indent: 2, content: todoLine('Buy milk', true, false) },
-  { id: 'tim', indent: 2, content: todoLine('Call Tim', true, false) },
+  { id: 'ship', indent: 2, content: todoLine('Ship v1', true, false) },
   { id: 'bug', indent: 2, content: todoLine('Fix bug', false, true) },
   { id: 'close_todos', indent: 1, content: p(']') },
   { id: 'close', indent: 0, content: p('}') },
@@ -106,7 +106,7 @@ const presence = (id: string, name: string, last: boolean): Line[] => [
 const PRESENCE_LINES: Line[] = [
   { id: 'open', indent: 0, content: p('{') },
   ...presence('6f2a01', 'Alice', false),
-  ...presence('6f2a07', 'York', true),
+  ...presence('6f2a07', 'Bob', true),
   { id: 'close', indent: 0, content: p('}') },
 ];
 
@@ -173,7 +173,7 @@ export const DashboardShowcase = () => {
     <div
       className="illust_dashboard"
       role="img"
-      aria-label="Dashboard in a desktop browser and on a phone. The project my-todo-app lists its documents; the selected document todo-1 shows its JSON root, a todo list with three items and two connected clients, and the phone shows the document's presences, Alice and York."
+      aria-label="Dashboard in a desktop browser and on a phone. The project my-todo-app lists its documents; the selected document todo-1 shows its JSON root, a todo list with three items and two connected clients, and the phone shows the document's presences, Alice and Bob."
     >
       <div className="dash_window" aria-hidden="true">
         <div className="dash_browser_bar">

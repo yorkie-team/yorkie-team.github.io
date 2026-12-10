@@ -3,18 +3,18 @@ import { useInView, useReducedMotion } from 'framer-motion';
 
 // Sequence steps:
 // 0 base: both clients hold the same two-item list
-// 1 edit: Alice adds an item while York checks another one, concurrently
+// 1 edit: Alice adds an item while Bob checks another one, concurrently
 // 2 send: each client pushes its change to the Yorkie Server
 // 3 relay: the server delivers each change to the other client
 // 4 synced: both replicas show the same merged list (held, then loops)
 const STEP_DURATIONS = [900, 2400, 1500, 1400, 4800];
 const FINAL_STEP = 4;
 
-type PeerId = 'alice' | 'york';
+type PeerId = 'alice' | 'bob';
 
 const PEERS: Record<PeerId, { name: string; code: string }> = {
   alice: { name: 'Alice', code: "root.todos.push({ text: 'Ship v1' })" },
-  york: { name: 'York', code: 'root.todos[0].done = true' },
+  bob: { name: 'Bob', code: 'root.todos[0].done = true' },
 };
 
 function CheckIcon({ className }: { className: string }) {
@@ -61,7 +61,7 @@ function ClientWindow({ peer }: { peer: PeerId }) {
             <CheckIcon className="iss_icon" />
           </span>
           <span className="iss_text">Write spec</span>
-          <Author peer="york" />
+          <Author peer="bob" />
         </li>
         <li className="iss_row">
           <span className="iss_box" />
@@ -79,10 +79,10 @@ function ClientWindow({ peer }: { peer: PeerId }) {
 }
 
 function Track({ side }: { side: 'left' | 'right' }) {
-  // Left track: Alice's change goes out (step 2), York's change comes back (step 3).
-  // Right track: York's change goes out (step 2), Alice's change comes back (step 3).
-  const out: PeerId = side === 'left' ? 'alice' : 'york';
-  const back: PeerId = side === 'left' ? 'york' : 'alice';
+  // Left track: Alice's change goes out (step 2), Bob's change comes back (step 3).
+  // Right track: Bob's change goes out (step 2), Alice's change comes back (step 3).
+  const out: PeerId = side === 'left' ? 'alice' : 'bob';
+  const back: PeerId = side === 'left' ? 'bob' : 'alice';
   return (
     <div className={`iss_track iss_track--${side}`}>
       <span className="iss_line" />
@@ -96,7 +96,7 @@ function Track({ side }: { side: 'left' | 'right' }) {
   );
 }
 
-const STEPS = ['Alice and York edit at the same time', 'Changes sync through the server', 'Both reach the same state'];
+const STEPS = ['Alice and Bob edit at the same time', 'Changes sync through the server', 'Both reach the same state'];
 
 export const StateSharingDetailMotion = () => {
   const ref = useRef<HTMLDivElement>(null);
@@ -138,7 +138,7 @@ export const StateSharingDetailMotion = () => {
       ref={ref}
       className={classes.join(' ')}
       role="img"
-      aria-label="Alice adds a todo item while York checks off another item at the same time. Both changes travel through the Yorkie Server to the other client, and the two lists converge to the same state with both edits kept."
+      aria-label="Alice adds a todo item while Bob checks off another item at the same time. Both changes travel through the Yorkie Server to the other client, and the two lists converge to the same state with both edits kept."
     >
       <div className="iss_stage" aria-hidden="true">
         <ClientWindow peer="alice" />
@@ -153,14 +153,14 @@ export const StateSharingDetailMotion = () => {
               <Author peer="alice" />
               <span className="iss_log_op">added an item</span>
             </li>
-            <li className="iss_log_item iss_log_item--york">
-              <Author peer="york" />
+            <li className="iss_log_item iss_log_item--bob">
+              <Author peer="bob" />
               <span className="iss_log_op">checked an item</span>
             </li>
           </ul>
         </div>
         <Track side="right" />
-        <ClientWindow peer="york" />
+        <ClientWindow peer="bob" />
       </div>
       <ol className="iss_steps" aria-hidden="true">
         {STEPS.map((label, i) => (

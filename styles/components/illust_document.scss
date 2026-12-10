@@ -28,10 +28,10 @@
     --peer-tint: var(--blue-alpha-light);
   }
 
-  .is_red {
-    --peer: var(--red-0);
-    --peer-alpha: var(--red-alpha-0);
-    --peer-tint: var(--red-alpha-light);
+  .is_green {
+    --peer: var(--green-0);
+    --peer-alpha: var(--green-alpha-0);
+    --peer-tint: var(--green-alpha-light);
   }
 
   &__header {

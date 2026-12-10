@@ -3,11 +3,11 @@ import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-mot
 
 export type PresenceMotionType = 'update' | 'watch';
 
-type Peer = 'Alice' | 'York' | 'Alto' | 'Tim';
+type Peer = 'Alice' | 'Bob' | 'Carol';
 type Point = { x: number; y: number };
 
-// Peer hues shared by every illustration on /products: Alice blue, York purple, Alto green, Tim red.
-const HUE: Record<Peer, string> = { Alice: 'blue', York: 'purple', Alto: 'green', Tim: 'red' };
+// Peer hues shared by every illustration on /products: Alice blue, Bob purple, Carol green.
+const HUE: Record<Peer, string> = { Alice: 'blue', Bob: 'purple', Carol: 'green' };
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /**
@@ -77,7 +77,7 @@ const Header = ({ api, note }: { api: string; note: string }) => (
 
 /* ---------------------------------------------------------------------------
  * Update: Alice moves her cursor, `presence.set()` updates her presence object,
- * and York sees her cursor follow a moment later.
+ * and Bob sees her cursor follow a moment later.
  * ------------------------------------------------------------------------- */
 
 // Cursor positions in Alice's presence. The first one matches the code sample.
@@ -114,7 +114,7 @@ const UpdateScene = ({ running, reduce }: { running: boolean; reduce: boolean })
     <>
       <Header api="presence.set()" note="synced to peers" />
       <Pane x={12} label="Alice (you)" peer="Alice" />
-      <Pane x={178} label="York's screen" peer="York" />
+      <Pane x={178} label="Bob's screen" peer="Bob" />
       {/* Sync arrow between the two screens; it lights up on every update. */}
       <path
         key={`sync-${tick}`}
@@ -186,18 +186,18 @@ const UpdateScene = ({ running, reduce }: { running: boolean; reduce: boolean })
 
 type WatchEvent = { type: 'presence-changed' | 'watched' | 'unwatched'; peer: Peer; to?: Point };
 
-const OTHERS: Peer[] = ['York', 'Alto', 'Tim'];
-const WATCH_START: Partial<Record<Peer, Point>> = { York: { x: 36, y: 14 }, Alto: { x: 176, y: 40 } };
+const OTHERS: Peer[] = ['Bob', 'Carol'];
+const WATCH_START: Partial<Record<Peer, Point>> = { Bob: { x: 36, y: 14 } };
 // One loop: the state after the last event equals WATCH_START.
 const WATCH_EVENTS: WatchEvent[] = [
-  { type: 'presence-changed', peer: 'York', to: { x: 96, y: 30 } },
-  { type: 'presence-changed', peer: 'Alto', to: { x: 170, y: 6 } },
-  { type: 'watched', peer: 'Tim', to: { x: 20, y: 40 } },
-  { type: 'presence-changed', peer: 'Tim', to: { x: 30, y: 4 } },
-  { type: 'presence-changed', peer: 'York', to: { x: 116, y: 4 } },
-  { type: 'presence-changed', peer: 'Alto', to: { x: 176, y: 40 } },
-  { type: 'unwatched', peer: 'Tim' },
-  { type: 'presence-changed', peer: 'York', to: { x: 36, y: 14 } },
+  { type: 'presence-changed', peer: 'Bob', to: { x: 96, y: 30 } },
+  { type: 'watched', peer: 'Carol', to: { x: 190, y: 6 } },
+  { type: 'presence-changed', peer: 'Carol', to: { x: 170, y: 40 } },
+  { type: 'presence-changed', peer: 'Bob', to: { x: 30, y: 4 } },
+  { type: 'presence-changed', peer: 'Carol', to: { x: 196, y: 24 } },
+  { type: 'presence-changed', peer: 'Bob', to: { x: 80, y: 36 } },
+  { type: 'unwatched', peer: 'Carol' },
+  { type: 'presence-changed', peer: 'Bob', to: { x: 36, y: 14 } },
 ];
 const WATCH_DURATIONS = WATCH_EVENTS.map(() => 1300);
 // Online peers and their cursors after each event index.
@@ -314,9 +314,9 @@ const WatchScene = ({ running, reduce }: { running: boolean; reduce: boolean }) 
 
 const LABELS: Record<PresenceMotionType, string> = {
   update:
-    "Alice moves her cursor; presence.set() updates her presence object { name: 'Alice', cursor: { x, y } } and York sees her cursor follow on his screen.",
+    "Alice moves her cursor; presence.set() updates her presence object { name: 'Alice', cursor: { x, y } } and Bob sees her cursor follow on his screen.",
   watch:
-    "Alice's view: the online peers York, Alto and Tim, their cursors, and a stream of presence events (presence-changed, watched, unwatched) as they move, join and leave.",
+    "Alice's view: the online peers Bob and Carol, their cursors, and a stream of presence events (presence-changed, watched, unwatched) as they move, join and leave.",
 };
 
 export const PresenceMotion = ({ type }: { type: PresenceMotionType }) => {
