@@ -18,7 +18,8 @@ cd ..
 
 for f in temp/Examples/* ; do
     if [ -d "$f" ]; then
-        exampleName="ios-$(basename "$f" | tr '[:upper:]' '[:lower:]')"
+        # Match the page asset names: RichTextEditor -> ios-rich-text-editor.
+        exampleName="ios-$(basename "$f" | sed -E 's/([a-z0-9])([A-Z])/\1-\2/g' | tr '[:upper:]' '[:lower:]')"
         find "$f" -name thumbnail* -print0 | while read -d $'\0' thumbnailFile
         do
             outputThumbnailPath="public/assets/images/examples/"
