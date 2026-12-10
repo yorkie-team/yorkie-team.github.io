@@ -92,10 +92,12 @@ const getFileLanguage = (filename: string): string => {
   return LANGUAGE_MAP[extension] || extension;
 };
 
-const getFileContent = (filePath: string): string => {
+// Returns the file's content, or null for files the code viewer leaves out. Those are dropped from the
+// tree instead of being listed with empty content, which would open as a blank file.
+const getFileContent = (filePath: string): string | null => {
   // Skip environment and local configuration files
   if (filePath.includes('.env.production') || filePath.includes('Config.xcconfig')) {
-    return '';
+    return null;
   }
 
   const extension = getFileExtension(filePath);
@@ -110,7 +112,7 @@ const getFileContent = (filePath: string): string => {
     extension === 'xcassets' ||
     extension === 'ttf'
   ) {
-    return '';
+    return null;
   }
 
   // Skip Xcode project configuration files that are too large or not needed
@@ -119,7 +121,7 @@ const getFileContent = (filePath: string): string => {
     filePath.includes('.xcworkspace/') ||
     filePath.includes('xcshareddata/')
   ) {
-    return '';
+    return null;
   }
 
   // Handle Package.swift for SPM
@@ -163,15 +165,22 @@ const getDirectoryInfo = (dirPath: string, basePath?: string): DirectoryInfo => 
 
       if (file.isDirectory()) {
         const childInfo = getDirectoryInfo(path, _basePath);
-        directoryInfo.children.unshift(childInfo);
+        // Drop folders left empty by the skipped files, e.g. `.xcworkspace` or `Fonts`.
+        if (childInfo.children.length > 0) {
+          directoryInfo.children.unshift(childInfo);
+        }
       } else {
+        const content = getFileContent(path);
+        if (content === null) {
+          return;
+        }
         const childInfo: FileInfo = {
           isFile: true,
           isOpen: false,
           language: getFileLanguage(file.name),
           name: file.name,
           path: getAbsolutePath(path, _basePath),
-          content: getFileContent(path),
+          content,
         };
         directoryInfo.children.push(childInfo);
       }

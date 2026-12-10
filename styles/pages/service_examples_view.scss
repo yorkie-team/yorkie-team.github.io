@@ -1597,15 +1597,19 @@
     color: var(--gray-900);
   }
 
+  // Recordings come portrait (two phones side by side), landscape (two phones stacked) or wide, so the
+  // pane centers whichever side does not fill it instead of leaving the leftover space below the video.
   .video_preview_media {
     display: flex;
     flex: 1 1 auto;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
     min-height: 0;
     padding: variables.$spacing_24;
   }
 
+  // Auto size with max bounds scales the recording down to fit the pane and never past its native size,
+  // so text in the recording stays sharp on wide screens.
   .video_preview_video {
     display: block;
     width: auto;
@@ -1627,7 +1631,9 @@
     overflow: visible;
     border-top: 1px solid var(--gray-400);
 
+    // The stacked pane grows to the bottom of the screen, so keep the recording right under the bar.
     .video_preview_media {
+      align-items: flex-start;
       padding: 0 variables.$spacing_16 variables.$spacing_24;
     }
 
