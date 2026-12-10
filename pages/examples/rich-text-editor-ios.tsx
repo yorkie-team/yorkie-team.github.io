@@ -53,7 +53,7 @@ const RichTextEditorIOSExampleView: NextPage = () => {
           <VideoPlayer
             videoSrc="/assets/videos/examples/ios-rich-text-editor.mp4"
             title={exampleTitle}
-            description="The Android app (left) and the iOS app (right) edit the same text and show each other's cursors."
+            description="Two iOS clients edit the same text side by side and show each other's cursors."
             codeURL={EXAMPLE_IOS_CODE_URL + exampleKey}
           />
         </>

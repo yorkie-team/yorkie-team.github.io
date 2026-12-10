@@ -48,7 +48,7 @@ const TodoMVCIOSExampleView: NextPage = () => {
           <VideoPlayer
             videoSrc="/assets/videos/examples/ios-todomvc.mp4"
             title={exampleTitle}
-            description="A web client (left) and the iOS app (right) edit the same todo list."
+            description="Two iOS clients edit the same todo list side by side."
             codeURL={EXAMPLE_IOS_CODE_URL + exampleKey}
           />
         </>
