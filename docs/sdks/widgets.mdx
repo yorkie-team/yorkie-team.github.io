@@ -1,0 +1,91 @@
+---
+title: 'Widgets'
+order: 36
+phase: development
+---
+
+## Widgets
+
+`@yorkie-js/widgets` adds live, collaborative UI to static pages such as plain HTML, Hugo, Jekyll, Astro, or GitHub Pages sites. The first widget, `<yorkie-comments>`, is a live comment thread with reactions and a count of the people reading the page now. It needs one script tag and a public API key: no build step and no backend of your own.
+
+### Quick Start
+
+1. Create a project in the [Dashboard]({{DASHBOARD_PATH}}) and copy its public API key.
+2. In the project settings, set [Allowed Origins](/docs/advanced/security#allowed-origins) to your site, for example `https://blog.example.com`.
+3. Add the script and the element to your page, after the article:
+
+```html
+<script
+  type="module"
+  src="https://cdn.jsdelivr.net/npm/@yorkie-js/widgets@{{YORKIE_JS_VERSION}}/dist/yorkie-js-widgets.js"
+></script>
+
+<yorkie-comments api-key="YOUR_PUBLIC_API_KEY"></yorkie-comments>
+```
+
+<Alert status="warning">Pin an exact version in the URL, as above, and keep the full `/dist/yorkie-js-widgets.js` path. The entry file loads the SDK from a second file next to itself, so a range URL such as `@0` or a bare package URL can serve files from different releases or fail to find the SDK file.</Alert>
+
+The same files are on unpkg at `https://unpkg.com/@yorkie-js/widgets@{{YORKIE_JS_VERSION}}/dist/yorkie-js-widgets.js`. With a bundler, `npm install @yorkie-js/widgets` and `import '@yorkie-js/widgets'` define the element the same way. The import defines a Custom Element, so with server rendering (Astro frontmatter, a Next.js server component) import it from client code.
+
+### Attributes
+
+| Attribute      | Default                        | Meaning                                                      |
+| -------------- | ------------------------------ | ------------------------------------------------------------ |
+| `api-key`      | required for Yorkie's cloud    | Public API key of the Yorkie project                         |
+| `rpc-addr`     | `https://api.yorkie.dev`       | Yorkie API address; a self-hosted server may not need a key  |
+| `document-key` | derived from the page location | Thread key: 4-120 characters from `a-z A-Z 0-9 - . _ ~`      |
+| `theme`        | `auto`                         | `light`, `dark`, or `auto` (follows the page's background)   |
+
+By default each page gets one thread. The key is `comments-` plus the page's host and path and a short hash of them. The URL is normalized first: host case, a trailing slash or `index.html`, and the spelling of percent-escapes do not matter, and query strings and hashes are ignored.
+
+Set `document-key` when that is not what you want:
+
+- **Single-page apps**: the derived key is not recomputed on `pushState`. Set `document-key` per route; changing it drops the current thread and connects to the new one.
+- **Canonical URLs**: when one article is served at several URLs, use a key based on its canonical URL so all copies share a thread.
+- **Other cases**: pages told apart only by query string, or a thread that should survive a page move.
+
+### Styling
+
+The widget fills the width of its container up to `--yorkie-max-width`. The comment list and the composer inherit the page's font and text color, and dark mode follows the page's background automatically. Only the counter strip at the top has its own colors, which you can change from the page with these CSS custom properties:
+
+```css
+yorkie-comments {
+  --yorkie-board-bg: #16181b; /* strip, Post button, arriving time tiles */
+  --yorkie-board-fg: #f1f0ea; /* digits and labels; picked to suit board-bg if unset */
+  --yorkie-board-live: #f2b01e; /* live dot */
+  --yorkie-focus: #16181b; /* focus ring; #f1f0ea on dark pages */
+  --yorkie-danger: #b42318; /* errors, armed Delete; #ff8a7a on dark pages */
+  --yorkie-ui-font: system-ui, sans-serif; /* labels, buttons, digit tiles */
+  --yorkie-mono-font: ui-monospace, monospace; /* code in the setup message */
+  --yorkie-radius: 4px; /* board, fields, buttons */
+  --yorkie-max-width: 50rem; /* cap on pages with no column of their own */
+}
+```
+
+Set `theme="light"` or `theme="dark"` only to force a theme, and make it match the page behind the widget. Width and spacing are plain CSS on the element, such as `margin-top`.
+
+#### Adding it to your site
+
+Put the element after the article, in your theme's comments slot if it has one, rather than inside the post body:
+
+- **Hugo (PaperMod)**: create `layouts/_partials/comments.html` with the script and the element. PaperMod renders it after the post footer when `comments: true` is set.
+- **Jekyll (minima)**: copy the theme's `_layouts/post.html` into your site and add the script and the element after the `post-content` div.
+- **VitePress**: render the element in the `doc-after` layout slot of a custom theme, load the script from `head`, and mark `yorkie-` tags as custom elements.
+- **Astro**: add the script (with `is:inline`) and the element to the blog post layout, after `<slot />`.
+
+The [package README](https://github.com/yorkie-team/yorkie-js-sdk/tree/main/packages/widgets#fitting-it-to-your-site) has the full snippets and color recipes for matching your theme.
+
+### How It Works
+
+Each thread is one Yorkie [Document](/docs/sdks/js-sdk#document), and the reader count comes from a [Channel](/docs/sdks/js-sdk#channel) derived from the same key. The entry script is small (about 15 KB gzip): it defines the element and draws its frame, then loads the SDK (about 204 KB gzip) while the browser is idle. The widget connects only when it scrolls within 200px of the viewport, and releases the connection when the element leaves the page. All UI lives in a Shadow DOM, and comment text is rendered as text, never as HTML.
+
+### Trust Model and Limits
+
+<Alert status="warning">Visitors are anonymous. A visitor's name and a random id are kept in the browser's `localStorage`, which lets them delete their own comments from that browser. This is a convenience, not authentication: anyone with the public API key can write to any thread of the project. There is no moderation yet.</Alert>
+
+Protect a project with the server's controls, not the widget's:
+
+- **Allowed Origins**: set the project's [Allowed Origins](/docs/advanced/security#allowed-origins) to your site. Browsers enforce origins, but a script outside a browser can forge them.
+- **Document limits**: keep the server's [per-document size limits](/docs/advanced/resources#document-limits) on. The widget caps names at 40 characters and comments at 2,000, but those caps run in the visitor's browser.
+
+The reader count can lag: a closed tab can still count for up to about 25 seconds, and a reload counts twice in that window.
