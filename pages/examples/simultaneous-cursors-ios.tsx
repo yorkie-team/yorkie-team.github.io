@@ -44,7 +44,7 @@ const SimultaneousCursorsIOSExampleView: NextPage = () => {
           <VideoPlayer
             videoSrc="/assets/videos/examples/ios-simultaneous-cursors.mp4"
             title={exampleTitle}
-            description="The Android app (top) and the iOS app (bottom) share one canvas and show each other's cursors and drawings."
+            description="Two iOS clients (top and bottom) share one canvas and show each other's cursors and drawings."
             codeURL={EXAMPLE_IOS_CODE_URL + exampleKey}
           />
         </>

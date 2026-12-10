@@ -44,7 +44,7 @@ const SchedulerIOSExampleView: NextPage = () => {
           <VideoPlayer
             videoSrc="/assets/videos/examples/ios-scheduler.mp4"
             title={exampleTitle}
-            description="The iOS app (left) and the Android app (right) edit the same calendar."
+            description="Two iOS clients edit the same calendar side by side."
             codeURL={EXAMPLE_IOS_CODE_URL + exampleKey}
           />
         </>

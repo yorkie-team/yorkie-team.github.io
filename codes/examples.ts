@@ -176,7 +176,6 @@ export const EXAMPLES: Example[] = [
     desc: 'This demo shows the real-time collaborative version of the rich text editor with Yorkie and iOS.',
     thumbnail: 'ios-rich-text-editor.webp',
     platform: 'ios',
-    thumbnailLayout: { orientation: 'landscape' },
     category: [CATEGORIES.EDITOR, CATEGORIES.IOS],
   },
   {
@@ -194,7 +193,6 @@ export const EXAMPLES: Example[] = [
     desc: 'This is an example of real-time collaborative TodoMVC using Yorkie iOS SDK.',
     thumbnail: 'ios-todomvc.webp',
     platform: 'ios',
-    thumbnailLayout: { orientation: 'landscape' },
     category: [CATEGORIES.PRODUCTIVITY, CATEGORIES.IOS],
   },
 ];
