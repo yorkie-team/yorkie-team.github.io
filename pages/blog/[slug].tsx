@@ -11,7 +11,15 @@ import { visit } from 'unist-util-visit';
 import rehypeImageMeta from '@/utils/rehypeImageMeta';
 import { Layout, Image } from '@/components';
 import { CustomLink, CustomCodeBlock } from '@/components/docs';
-import { Scenario, HistoryStacks, RangeCases, SpecSheet, OnThisPage } from '@/components/blog';
+import {
+  Scenario,
+  HistoryStacks,
+  RangeCases,
+  SpecSheet,
+  OnThisPage,
+  PostComments,
+  commentsEnabled,
+} from '@/components/blog';
 import {
   type BlogMeta,
   type BlogHeading,
@@ -106,6 +114,7 @@ export default function BlogPostPage({
             </ul>
           )}
         </footer>
+        {commentsEnabled && <PostComments slug={meta.slug} />}
       </article>
     </Layout>
   );
