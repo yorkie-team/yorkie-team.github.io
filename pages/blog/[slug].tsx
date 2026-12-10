@@ -100,6 +100,7 @@ export default function BlogPostPage({
             <OnThisPage headings={headings} />
           </aside>
         </div>
+        {commentsEnabled && <PostComments slug={meta.slug} />}
         <footer className="blog_post_foot">
           <Link href="/blog" className="blog_back">
             All posts
@@ -114,7 +115,6 @@ export default function BlogPostPage({
             </ul>
           )}
         </footer>
-        {commentsEnabled && <PostComments slug={meta.slug} />}
       </article>
     </Layout>
   );
