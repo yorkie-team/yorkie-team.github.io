@@ -57,8 +57,17 @@ let client = Client("{{API_ADDR}}", ClientOptions(apiKey: "xxxxxxxxxxxxxxxxxxxx"
 Since v0.7.26, a refresh that fails is handled differently depending on what made the call:
 
 - The background work — the sync loop, Watch streams, broadcast retries and channel heartbeats — keeps the previous token and backs off while the `authTokenInjector` keeps throwing: it calls the injector again only after a wait that starts at 1 second and doubles up to 30 seconds (with ±20% jitter). A retry waits at most 5 seconds for that, so a recovered token API is picked up promptly.
-- A call the app makes itself — `attach`, `detach`, `remove`, `sync`, `syncChannel` and the first try of `broadcast` — throws the error the injector threw. Before v0.7.26 the iOS SDK swallowed it and threw the original `ErrUnauthenticated`. Once the injector succeeds again, such a call stores the new token and throws the `ErrUnauthenticated` it got, for the app to retry.
+- A call the app makes itself — `detach`, `remove`, `sync`, `syncChannel` and the first try of `broadcast` — throws the error the injector threw. Before v0.7.26 the iOS SDK swallowed it and threw the original `ErrUnauthenticated`. Once the injector succeeds again, such a call stores the new token and throws the `ErrUnauthenticated` it got, for the app to retry.
 - When `deactivate()` is refused with `ErrUnauthenticated` and the refresh fails too, the client stops locally and throws the injector's error, so the background work does not keep resending a refused token.
+
+Since v0.7.30, `attach` retries once. A long-lived client replaces its token only when a request is refused, so an idle client, or one whose device slept, used to fail its next `attach` with `ErrUnauthenticated` and leave the retry to the app. Now `attach` calls the injector on its first 401 as above, and once the injector returns it resends the attach request under the new token, once:
+
+- If the injector throws, `attach` throws the injector's error, as before.
+- If the resend is refused with a second 401, the injector is not called again and `attach` throws that `ErrUnauthenticated`, as before. Neither this nor the injector's error deactivates the client; a resend that fails for another reason is handled like any other `attach` error.
+- `detach`, `remove`, `sync` and `deactivate` do not retry: they still throw the 401 for the app to handle.
+- With a `store`, an attach that re-anchors after `errEpochMismatch` shares the one refresh of that attach, so it never refreshes the token twice.
+
+An app that retries an `attach` on `ErrUnauthenticated` itself now sends two requests to the server per attempt, so drop that retry, or let it run only after the SDK's own retry has failed.
 
 ##### Client Identity
 
