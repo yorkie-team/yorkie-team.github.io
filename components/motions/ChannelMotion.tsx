@@ -3,18 +3,18 @@ import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-mot
 
 export type ChannelMotionType = 'presence' | 'broadcast';
 
-type Peer = 'Alice' | 'York' | 'Alto' | 'Tim';
+type Peer = 'Alice' | 'Bob' | 'Carol';
 
-const PEERS: Peer[] = ['Alice', 'York', 'Alto', 'Tim'];
-// Peer hues shared by every illustration on /products: Alice blue, York purple, Alto green, Tim red.
-const HUE: Record<Peer, string> = { Alice: 'blue', York: 'purple', Alto: 'green', Tim: 'red' };
+const PEERS: Peer[] = ['Alice', 'Bob', 'Carol'];
+// Peer hues shared by every illustration on /products: Alice blue, Bob purple, Carol green.
+const HUE: Record<Peer, string> = { Alice: 'blue', Bob: 'purple', Carol: 'green' };
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 // Layout (viewBox 336x280): clients in rows on the left, the channel on the right.
-const ROW_Y = [60, 106, 152, 198];
+const ROW_Y = [83, 129, 175];
 const ROOM = { x: 236, y: 78, w: 88, h: 122 };
 const LINE_START = 206;
-const portY = (i: number) => ROOM.y + 26 + i * 23;
+const portY = (i: number) => ROOM.y + 30 + i * 30;
 // Curved link from a client row to its port on the channel box.
 const linkPath = (i: number) => {
   const mid = (LINE_START + ROOM.x) / 2;
@@ -111,13 +111,12 @@ const RoomBox = ({ flash }: { flash?: string }) => (
  * ------------------------------------------------------------------------- */
 
 // Each step changes exactly one attachment, and the last step leads back to the first.
+// The count stays at 2 or more so the log always reads "users".
 const PRESENCE_STATES: Peer[][] = [
-  ['Alice', 'York'],
-  ['Alice', 'York', 'Alto'],
-  ['Alice', 'York', 'Alto', 'Tim'],
-  ['Alice', 'Alto', 'Tim'],
-  ['Alice', 'Alto'],
-  ['Alice', 'York', 'Alto'],
+  ['Alice', 'Bob'],
+  ['Alice', 'Bob', 'Carol'],
+  ['Alice', 'Carol'],
+  ['Alice', 'Bob', 'Carol'],
 ];
 const PRESENCE_DURATIONS = PRESENCE_STATES.map(() => 1800);
 
@@ -259,7 +258,7 @@ const BroadcastScene = ({ running, reduce }: { running: boolean; reduce: boolean
           </motion.g>
         )}
         {received &&
-          [1, 2, 3].map((i) => (
+          [1, 2].map((i) => (
             <motion.g
               key={`in-${i}`}
               initial={{ opacity: 0, x: 6 }}
@@ -302,9 +301,9 @@ const BroadcastScene = ({ running, reduce }: { running: boolean; reduce: boolean
 
 const LABELS: Record<ChannelMotionType, string> = {
   presence:
-    'Clients Alice, York, Alto and Tim attach to and detach from the channel room-123, and the online count it reports goes up and down. The count lives in server memory and is not stored.',
+    'Clients Alice, Bob and Carol attach to and detach from the channel room-123, and the online count it reports goes up and down. The count lives in server memory and is not stored.',
   broadcast:
-    "Alice broadcasts { user: 'Alice', message: 'Hello everyone!' } on topic chat in room-123, and it reaches York, Alto and Tim at once, then disappears. Nothing is stored.",
+    "Alice broadcasts { user: 'Alice', message: 'Hello everyone!' } on topic chat in room-123, and it reaches Bob and Carol at once, then disappears. Nothing is stored.",
 };
 
 export const ChannelMotion = ({ type }: { type: ChannelMotionType }) => {

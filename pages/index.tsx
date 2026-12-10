@@ -77,7 +77,7 @@ const Home: NextPage = () => {
               <span className="hero_window_name">yorkie.dev / landing</span>
               <span className="hero_peers">
                 <span className="hero_peer peer_b">C</span>
-                <span className="hero_peer peer_c">K</span>
+                <span className="hero_peer peer_c">S</span>
                 <span className="hero_peer peer_a">H</span>
               </span>
             </div>
@@ -97,7 +97,7 @@ const Home: NextPage = () => {
                 <span className="line">
                   to your app
                   <span className="peer_caret peer_c" aria-hidden="true">
-                    <span className="peer_tag" data-name="krapie" />
+                    <span className="peer_tag" data-name="sjsjsj1246" />
                   </span>
                 </span>
               </h1>

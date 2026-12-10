@@ -14,9 +14,9 @@ type Hue = 'blue' | 'purple' | 'green';
 
 const PEERS: Array<{ name: string; sdk: string; hue: Hue }> = [
   { name: 'Alice', sdk: 'JS / React SDK', hue: 'blue' },
-  // Same peer hues as the other /products illustrations: Alice blue, York purple, Alto green.
-  { name: 'York', sdk: 'iOS SDK', hue: 'purple' },
-  { name: 'Alto', sdk: 'Android SDK', hue: 'green' },
+  // Same peer hues as the other /products illustrations: Alice blue, Bob purple, Carol green.
+  { name: 'Bob', sdk: 'iOS SDK', hue: 'purple' },
+  { name: 'Carol', sdk: 'Android SDK', hue: 'green' },
 ];
 
 const ARIA_LABEL =
@@ -123,7 +123,7 @@ function ServerBody({ x, y, w, compact }: { x: number; y: number; w: number; com
       </text>
       <Avatars x={cx + 76} y={doc1Y + docH - 19} />
       <text x={cx + 116} y={doc1Y + docH - 15} className="ia_text">
-        Alice, York, Alto
+        Alice, Bob, Carol
       </text>
 
       <rect x={cx} y={doc2Y} width={cw} height={doc2H} rx={8} className="ia_card" />
