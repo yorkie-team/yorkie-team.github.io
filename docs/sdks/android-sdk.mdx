@@ -302,7 +302,7 @@ Deactivate the client and disconnect from the server. All attached documents are
 
 **Parameters:**
 - `deactivateOptions`: `Client.DeactivateOptions` (optional, default: `Client.DeactivateOptions()`)
-  - `keepalive`: If `true`, ensures the deactivation request completes even if the app terminates (default: `null`, treated as `false`)
+  - `keepalive`: If `true`, the deactivation request outlives the client's own scope, so it can complete while the app is shutting down, and the last local changes are sent first (default: `null`, treated as `false`)
   - `synchronous`: If `true`, the server waits for all pending operations to complete before deactivating (default: `null`, treated as `false`)
 
 ```kotlin
@@ -315,6 +315,12 @@ scope.launch {
     client.deactivateAsync(Client.DeactivateOptions(keepalive = true)).await()
 }
 ```
+
+Since v0.7.30, a `keepalive` deactivate no longer loses the last local changes. `DeactivateClient` carries no change pack, and the server refuses a detach that lands after it, so when any document holds unpushed operations the SDK first detaches every document, with `keepalive`, so that those operations are pushed. It sends `DeactivateClient` once the detaches have answered, or after at most 10 seconds, whichever comes first. If the process dies inside that window, `DeactivateClient` is never sent, and the server cleans the client up after its deactivate threshold. With nothing to push, `DeactivateClient` goes out alone, as before.
+
+- Presence-only changes do not start the flush: the server clears the client's presence when it deactivates.
+- A document is left out of the flush when the server refused its last push outright, when its writes are denied, when it is resyncing, or when the offline store ([`docStore`](#offline-persistence)) holds it. The store keeps the unpushed changes for the next attach, so pushing them here would send them twice.
+- A detach that fails, or a document that cannot be read because it is closed, never prevents `DeactivateClient`.
 
 Since v0.7.27, `deactivateAsync` also tears down an attachment that a later attach of the same key wrote over, which stayed `Attached` before. A late `ErrClientNotFound`, `ErrClientNotActivated` or one-shot `ErrUnauthenticated` from an earlier session of the client, and a late sync, detach or remove response from it, no longer deactivate or change a client that was activated again afterwards. `attachDocument` and `attachChannel` fail with `ErrClientNotActivated` when the client is deactivated, or activated again, while the attach is in flight; nothing is registered. A client that only uses channels now resumes syncing when it attaches a channel after a completed deactivate; before, that channel was never refreshed.
 
@@ -370,6 +376,8 @@ Since v0.7.26, when `fetchAuthToken` throws, what happens depends on what made t
 - **Background work** — the sync loop (including channel heartbeats), document and channel Watch streams, and broadcast retries — does not call `fetchAuthToken` again until a backoff elapses, and meanwhile resends with the last token it returned successfully, or without an `authorization` header if it never succeeded. The backoff starts at 1 second and doubles with each consecutive failure up to 30 seconds, with ±20% jitter; it resets on the next successful call and whenever the client activates.
 - **Calls the app makes** — `activateAsync`, `deactivateAsync`, `attachDocument`, `detachDocument`, `removeDocument`, `syncAsync`, `peekChannel` and the first try of `broadcast` — call `fetchAuthToken` every time, even during the backoff, and when it throws they resolve with `Result.failure` holding the exception it threw. Before v0.7.26 they failed with a connect-kotlin `ConnectException` wrapping it.
 - **`deactivateAsync`**: if `fetchAuthToken` throws for the deactivate request, or the server refuses it with `ErrUnauthenticated` and one more `fetchAuthToken(true)` throws too, the client deactivates locally and the call fails with the exception `fetchAuthToken` threw. If that extra call succeeds, the client stays activated and the call fails with the `ErrUnauthenticated`; call `deactivateAsync()` again.
+
+Since v0.7.30, `attachDocument` answers an `ErrUnauthenticated` by sending the request once more when `fetchAuthToken` is set. `fetchAuthToken(true)` is called for that resend only, so an app whose client sat idle, or whose device slept, with an expired token attaches without retrying itself. A second `ErrUnauthenticated`, or `fetchAuthToken` throwing for the resend, resolves the `Deferred` to `Result.failure` and does not deactivate the client; the next request asks for a fresh token again. Without `fetchAuthToken`, an `ErrUnauthenticated` on attach still deactivates the client. `detachDocument`, `removeDocument` and `syncAsync` keep their handling above. An app that already retries an attach on `ErrUnauthenticated` sends two requests per attempt.
 
 Since v0.7.26, an `ErrUnauthenticated` in the sync loop no longer deactivates the client. Only the document or channel that was refused waits before its next sync — until the backoff ends, but at least 1 second and at most 5 seconds — while the client's other documents keep syncing. A Watch stream refused with `ErrUnauthenticated` reconnects instead of stopping, after `reconnectStreamDelay` or, when longer, the rest of the backoff up to 5 seconds.
 
