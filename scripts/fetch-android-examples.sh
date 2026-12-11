@@ -12,8 +12,20 @@ fi
 git clone https://github.com/yorkie-team/yorkie-android-sdk.git temp
 cd temp
 git fetch origin refs/tags/v$version
-git checkout "tags/v$version" || exit 1
-echo "Checked out to tag v$version."
+# Examples come from the release tag. YORKIE_ANDROID_EXAMPLES_REF can pin a
+# later commit to ship example changes before the next release; once the tag
+# contains that commit, the tag wins again, so a forgotten pin cannot hold
+# the examples back.
+ref="tags/v$version"
+if [ -n "$YORKIE_ANDROID_EXAMPLES_REF" ]; then
+    if git merge-base --is-ancestor "$YORKIE_ANDROID_EXAMPLES_REF" "tags/v$version"; then
+        echo "v$version already contains $YORKIE_ANDROID_EXAMPLES_REF; using the tag."
+    else
+        ref="$YORKIE_ANDROID_EXAMPLES_REF"
+    fi
+fi
+git checkout "$ref" || exit 1
+echo "Checked out $ref."
 cd ..
 
 for f in temp/examples/* ; do
