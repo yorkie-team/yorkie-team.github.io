@@ -12,7 +12,8 @@ import CollaboEditingSVG from '@/public/assets/icons/icon_collaborate_editing.sv
 import { FEATURES_CODE } from '@/codes/features';
 
 type FeatureType = keyof typeof FEATURES_CODE;
-// Apps the Yorkie team builds on Yorkie, each recorded with three people in it at once.
+// Apps the Yorkie team builds on Yorkie, each recorded with the people in it at once.
+// `peers` is how many people the recording shows: one dot each in the window bar.
 const SHOWCASES = [
   {
     id: 'wafflebase',
@@ -34,6 +35,7 @@ const SHOWCASES = [
     video: '/assets/videos/showcase/wafflebase.mp4',
     poster: '/assets/images/showcase/wafflebase.webp',
     label: 'Two people fill in a Wafflebase spreadsheet at the same time while the bar chart beside it grows.',
+    peers: 3,
     action: { label: 'Try Wafflebase', href: 'https://wafflebase.io' },
     source: 'https://github.com/wafflebase/wafflebase',
   },
@@ -50,10 +52,33 @@ const SHOWCASES = [
     video: '/assets/videos/showcase/scary-island.mp4',
     poster: '/assets/images/showcase/scary-island.webp',
     label: 'Three Yorkie puppies, each played from a different browser, walk around the beach of Scary Island.',
+    peers: 3,
     action: { label: 'Play Scary Island', href: 'https://yorkie-labs.github.io/scary-island/' },
     source: 'https://github.com/yorkie-labs/scary-island',
   },
+  {
+    id: 'blog-comments',
+    name: 'Blog comments',
+    windowName: 'yorkie.dev / blog',
+    lede: 'A live comment thread with reactions and a count of who is reading now, under every post on the yorkie.dev blog, added with one script tag.',
+    uses: [
+      {
+        term: 'Document',
+        desc: <>One Document per post holds its thread: the comments and their reactions.</>,
+      },
+      { term: 'Channel', desc: <>The reading-now count: who has the post open, kept in memory and never stored.</> },
+    ],
+    video: '/assets/videos/showcase/widgets.mp4',
+    poster: '/assets/images/showcase/widgets.webp',
+    label:
+      'Two browser windows open the same blog post: the reading count goes from 01 to 02, a comment typed in one window appears in the other, and a reaction lands on it.',
+    peers: 2,
+    action: { label: 'Add to your site', href: '/docs/sdks/widgets' },
+    source: 'https://github.com/yorkie-team/yorkie-js-sdk/tree/main/packages/widgets',
+  },
 ];
+// The dot classes in a showcase window bar, in the order people join.
+const PEER_DOTS = ['peer_a', 'peer_b', 'peer_c'];
 // The pointer drawn for each scripted collaborator in the hero.
 const PeerCursor = () => (
   <svg className="peer_pointer" width="20" height="22" viewBox="0 0 20 22" fill="none" aria-hidden="true">
@@ -275,19 +300,19 @@ const Home: NextPage = () => {
             build with Yorkie?
           </h2>
           <p className="section_desc">
-            The Yorkie team builds these two apps on Yorkie. Open one with a friend and watch it sync.
+            The Yorkie team builds all three on Yorkie. Open one with a friend and watch it sync.
           </p>
           <div className="section_content">
             <ul className="showcase_list">
-              {SHOWCASES.map(({ id, name, windowName, lede, uses, video, poster, label, action, source }) => (
+              {SHOWCASES.map(({ id, name, windowName, lede, uses, video, poster, label, peers, action, source }) => (
                 <li key={id} className="showcase_item">
                   <div className="showcase_window">
                     <div className="showcase_window_bar" aria-hidden="true">
                       <span className="showcase_window_name">{windowName}</span>
                       <span className="showcase_peers">
-                        <span className="peer_a" />
-                        <span className="peer_b" />
-                        <span className="peer_c" />
+                        {PEER_DOTS.slice(0, peers).map((dot) => (
+                          <span key={dot} className={dot} />
+                        ))}
                       </span>
                     </div>
                     <ShowcaseVideo src={video} poster={poster} label={label} />
@@ -304,9 +329,15 @@ const Home: NextPage = () => {
                       ))}
                     </dl>
                     <div className="showcase_links">
-                      <Button as="a" href={action.href} target="_blank" rel="noreferrer" className="gray800">
-                        {action.label}
-                      </Button>
+                      {action.href.startsWith('/') ? (
+                        <Button as="link" href={action.href} className="gray800">
+                          {action.label}
+                        </Button>
+                      ) : (
+                        <Button as="a" href={action.href} target="_blank" rel="noreferrer" className="gray800">
+                          {action.label}
+                        </Button>
+                      )}
                       <Button
                         as="a"
                         href={source}

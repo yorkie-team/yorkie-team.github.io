@@ -40,6 +40,14 @@ export const EXAMPLES: Example[] = [
     category: [CATEGORIES.PRESENCE],
   },
   {
+    id: 'widgets-comments',
+    title: 'Comments Widget',
+    desc: 'A live comment thread with reactions and a reading-now count, added to a static page with one script tag.',
+    thumbnail: 'widgets-comments.webp',
+    platform: 'web',
+    category: [CATEGORIES.PRESENCE],
+  },
+  {
     id: 'simultaneous-cursors',
     title: 'Simultaneous Cursors',
     desc: 'Live cursors and reactions through Presence, and a shared pen whose ink is saved to the Document, built with Yorkie React.',

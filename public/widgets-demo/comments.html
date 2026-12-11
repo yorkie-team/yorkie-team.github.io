@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Comments Widget · Yorkie Examples</title>
+    <!--
+      Host page for the live <yorkie-comments> example at /examples/widgets-comments.
+      Each pane of that page loads this file in an iframe, so every pane is a separate
+      client on the same comment thread. The parent passes everything as query params:
+
+        v    widget version (the site's JS SDK version)
+        doc  document key, one per day, computed once by the parent so all panes agree
+        rpc  Yorkie API address
+        key  public API key of the examples project (omitted for a local server)
+
+      Opened on its own, the page falls back to a daily key and the widget's defaults.
+    -->
+    <style>
+      @font-face {
+        font-family: Pretendard;
+        font-weight: 400;
+        font-display: swap;
+        src: url('/assets/fonts/Pretendard-Regular.woff') format('woff');
+      }
+      @font-face {
+        font-family: Pretendard;
+        font-weight: 600;
+        font-display: swap;
+        src: url('/assets/fonts/Pretendard-SemiBold.woff') format('woff');
+      }
+      /* The site's warm gray scale (styles/base/_color.scss). */
+      :root {
+        --paper: #fefdfb;
+        --ink: #332e2b;
+        --ink-body: #514c49;
+        --ink-quiet: #6e6966;
+        --hairline: #e2dedb;
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        --paper: #332e2b;
+        --ink: #fefdfb;
+        --ink-body: #faf8f6;
+        --ink-quiet: #c2bdba;
+        --hairline: #6e6966;
+        color-scheme: dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme]) {
+          --paper: #332e2b;
+          --ink: #fefdfb;
+          --ink-body: #faf8f6;
+          --ink-quiet: #c2bdba;
+          --hairline: #6e6966;
+          color-scheme: dark;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--paper);
+      }
+      body {
+        color: var(--ink-body);
+        font:
+          16px/1.6 Pretendard,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      ::selection {
+        background: rgba(252, 133, 57, 0.32);
+      }
+      main {
+        max-width: 68ch;
+        margin: 0 auto;
+        padding: 24px 20px 48px;
+      }
+      .post_meta {
+        margin: 0 0 8px;
+        color: var(--ink-quiet);
+        font-size: 14px;
+      }
+      h1 {
+        margin: 0 0 16px;
+        color: var(--ink);
+        font-size: 24px;
+        font-weight: 600;
+        line-height: 1.3;
+        text-wrap: balance;
+      }
+      article p {
+        margin: 0 0 16px;
+      }
+      yorkie-comments {
+        display: block;
+        margin-top: 32px;
+        padding-top: 24px;
+        border-top: 1px solid var(--hairline);
+      }
+      .demo_error {
+        margin-top: 40px;
+        color: var(--ink-quiet);
+        font-size: 14px;
+      }
+    </style>
+    <script>
+      // Follow the site theme when framed by it (same origin): the site toggles `.darkmode` on <html>.
+      // Opened on its own, the page follows the system preference through the media query above.
+      (function () {
+        var root = document.documentElement;
+        var host;
+        try {
+          host = window.parent !== window ? window.parent.document.documentElement : null;
+        } catch (e) {
+          host = null;
+        }
+        if (!host) return;
+        var sync = function () {
+          root.setAttribute('data-theme', host.classList.contains('darkmode') ? 'dark' : 'light');
+        };
+        sync();
+        new MutationObserver(sync).observe(host, { attributes: true, attributeFilter: ['class'] });
+      })();
+    </script>
+  </head>
+  <body>
+    <main>
+      <article>
+        <p class="post_meta">Sample post</p>
+        <h1>What we learned from a week of shorter meetings</h1>
+        <p>
+          For one week the team capped every meeting at fifteen minutes. Updates moved to a shared document the day
+          before, so the meeting itself was only for decisions and questions.
+        </p>
+      </article>
+      <div id="comments"></div>
+    </main>
+    <script>
+      (function () {
+        var params = new URLSearchParams(location.search);
+        var mount = document.getElementById('comments');
+
+        // Only an exact release version reaches the script URL, never a path or a range.
+        var version = params.get('v') || '';
+        if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(version)) {
+          mount.outerHTML =
+            '<p class="demo_error">This demo needs a widget version. Open it from the Yorkie examples page.</p>';
+          return;
+        }
+
+        // Same rule as the widget: 4-120 characters from a-z A-Z 0-9 - . _ ~
+        var doc = params.get('doc') || '';
+        if (!/^[a-zA-Z0-9\-._~]{4,120}$/.test(doc)) {
+          doc = 'widgets-comments-' + new Date().toISOString().substring(0, 10).replace(/-/g, '');
+        }
+
+        var el = document.createElement('yorkie-comments');
+        el.setAttribute('document-key', doc);
+        el.setAttribute('theme', 'auto');
+
+        var key = params.get('key') || '';
+        if (/^[A-Za-z0-9]+$/.test(key)) el.setAttribute('api-key', key);
+
+        var rpc = params.get('rpc') || '';
+        try {
+          var url = new URL(rpc);
+          if (url.protocol === 'https:' || url.protocol === 'http:') el.setAttribute('rpc-addr', url.origin);
+        } catch (e) {
+          // Leave rpc-addr unset: the widget defaults to https://api.yorkie.dev.
+        }
+
+        mount.replaceWith(el);
+
+        var script = document.createElement('script');
+        script.type = 'module';
+        script.src = 'https://cdn.jsdelivr.net/npm/@yorkie-js/widgets@' + version + '/dist/yorkie-js-widgets.js';
+        document.head.appendChild(script);
+      })();
+    </script>
+  </body>
+</html>
