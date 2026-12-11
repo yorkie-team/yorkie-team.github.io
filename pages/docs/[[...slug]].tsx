@@ -20,6 +20,9 @@ import rehypeImageMeta from '@/utils/rehypeImageMeta';
 import rehypeWrapContents from '@/utils/rehypeWrapContents';
 import rehypeVariables from '@/utils/rehypeVariables';
 import { Layout, Navigator, Button, Icon, CodeBlock, CodeBlockHeader, Image, Mermaid } from '@/components';
+import { ThemeImage } from '@/components/ThemeImage';
+import { ShowcaseVideo } from '@/components/ShowcaseVideo';
+import { prefix } from '@/utils/prefix';
 import {
   CustomLink,
   CustomCodeBlock,
@@ -56,6 +59,10 @@ const components: MDXComponents = {
   CodeBlock,
   CodeBlockHeader,
   Mermaid,
+  ThemeImage,
+  ShowcaseVideo: ({ src, poster, label }: { src: string; poster: string; label: string }) => (
+    <ShowcaseVideo src={`${prefix}${src}`} poster={`${prefix}${poster}`} label={label} />
+  ),
 };
 
 /**

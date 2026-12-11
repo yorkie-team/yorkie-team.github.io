@@ -616,6 +616,54 @@ html {
       }
     }
 
+    // Screenshots and recordings of a product: framed like the media panels
+    // elsewhere on the site (8px corners, hairline border).
+    .theme_image,
+    .showcase_video {
+      margin: variables.$spacing_24 0;
+    }
+
+    .theme_image img,
+    .showcase_video {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--gray-400);
+      border-radius: 8px;
+      background-color: var(--gray-100);
+      box-sizing: border-box;
+    }
+
+    .showcase_video {
+      aspect-ratio: 3 / 2;
+    }
+
+    .theme_image {
+      // Both images share one slot; undo the gap between stacked images.
+      img {
+        margin-top: 0;
+      }
+
+      .theme_image_dark {
+        display: none;
+      }
+
+      .darkmode & {
+        .theme_image_light {
+          display: none;
+        }
+
+        .theme_image_dark {
+          display: block;
+        }
+      }
+
+      .caption {
+        margin-top: variables.$spacing_8;
+        color: var(--gray-700);
+      }
+    }
+
     .codeblock_header {
       justify-content: flex-start;
       margin-top: variables.$spacing_24;
