@@ -734,6 +734,33 @@ $text-width: 600px;
   }
 }
 
+/* ---------- Post: comments ---------- */
+
+// The <yorkie-comments> widget after the post footer, in the prose column.
+// Its list inherits the page font and ink; only the counter board has its own
+// colors, so it takes the site's ink in light mode and a raised paper step in
+// dark mode, where gray-900 would turn into a light slab.
+.blog_comments {
+  display: block;
+  max-width: $prose-width;
+  margin-top: variables.$spacing_72;
+  --yorkie-max-width: none;
+  --yorkie-board-bg: var(--gray-900);
+  --yorkie-board-live: var(--orange-0);
+  --yorkie-focus: var(--gray-900);
+  --yorkie-ui-font: #{variables.$font-family-common};
+  --yorkie-mono-font: #{variables.$font-family-roboto};
+  --yorkie-radius: 4px;
+
+  @include mixins-lib.mobileStart() {
+    margin-top: variables.$spacing_56;
+  }
+}
+
+.darkmode .blog_comments {
+  --yorkie-board-bg: var(--gray-50);
+}
+
 /* ---------- Figures ---------- */
 
 .blog_figure {
