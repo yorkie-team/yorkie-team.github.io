@@ -3,11 +3,19 @@ import type { NextPage } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
 import classNames from 'classnames';
-import { Button, Icon, Layout, CodeBlock, CodeBlockHeader } from '@/components';
+import { Button, Icon, Layout, CodeBlock, CodeBlockHeader, Image } from '@/components';
 import { StateSharingDetailMotion, FlexibleDocumentMotion, PresenceMotion, ChannelMotion } from '@/components/motions';
 import { ArchitectureDiagram, DashboardShowcase } from '@/components/illustrations';
 import ProductBannerSVG from '@/public/assets/images/banner/img_product_banner.svg';
 import { DOCUMENT_CODE, PRESENCE_CODE, CHANNEL_CODE } from '@/codes/document';
+
+// The install snippet from the Widgets docs, pinned to the SDK version the site builds with.
+const WIDGETS_CODE = `<script
+  type="module"
+  src="https://cdn.jsdelivr.net/npm/@yorkie-js/widgets@${process.env.NEXT_PUBLIC_YORKIE_JS_VERSION}/dist/yorkie-js-widgets.js"
+></script>
+
+<yorkie-comments api-key="YOUR_PUBLIC_API_KEY"></yorkie-comments>`;
 
 const Products: NextPage = () => {
   const [documentType, setDocumentType] = useState<keyof typeof DOCUMENT_CODE>('common');
@@ -277,6 +285,65 @@ const Products: NextPage = () => {
                 </p>
               </li>
             </ul>
+          </div>
+        </section>
+        <section className="section">
+          <div className="section_title_wrap">
+            <h2 className="section_title" id="widgets">
+              <a href="#widgets">
+                No app yet?
+                <br />
+                Start with a widget.
+              </a>
+            </h2>
+            <p className="section_desc">
+              Widgets are drop-in elements that add live features to static pages, such as plain HTML, Hugo, Jekyll,
+              Astro, or GitHub Pages sites. One script tag and a public API key, no backend of your own.
+            </p>
+          </div>
+          <div className="section_content widgets_content">
+            <div className="widgets_text">
+              <strong className="sub_title" id="yorkie-comments">
+                <a href="#yorkie-comments">
+                  <code>&lt;yorkie-comments&gt;</code>
+                </a>
+              </strong>
+              <p className="sub_desc">
+                The first widget is a live comment thread with reactions and a count of the people reading the page now.
+                Visitors comment without signing up. It runs under every post on the{' '}
+                <Link href="/blog" className="link">
+                  Yorkie blog
+                </Link>
+                .
+              </p>
+              <CodeBlock.Wrapper>
+                <CodeBlockHeader>
+                  <CodeBlockHeader.LeftBox>
+                    <span className="desc">index.html</span>
+                  </CodeBlockHeader.LeftBox>
+                  <CodeBlockHeader.RightBox>
+                    <CodeBlockHeader.CopyButton value={WIDGETS_CODE} />
+                  </CodeBlockHeader.RightBox>
+                </CodeBlockHeader>
+                <CodeBlock code={WIDGETS_CODE} language="markup" withLineNumbers />
+              </CodeBlock.Wrapper>
+              <Button.Box>
+                <Button as="link" href="/docs/sdks/widgets" className="gray800" icon={<Icon type="book" />}>
+                  Read the Widgets docs
+                </Button>
+                <Button as="link" href="/examples/widgets-comments" outline icon={<Icon type="bulb" />}>
+                  Try the example
+                </Button>
+              </Button.Box>
+            </div>
+            <div className="widgets_media">
+              <Image
+                src="/assets/images/showcase/widgets.webp"
+                width={1200}
+                height={800}
+                alt="Two browser windows open the same blog post, each showing the live comment thread under it."
+              />
+            </div>
           </div>
         </section>
         <section className="section">

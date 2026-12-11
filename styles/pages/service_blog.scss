@@ -761,6 +761,17 @@ $text-width: 600px;
   --yorkie-board-bg: var(--gray-50);
 }
 
+.blog_comments_credit {
+  max-width: $prose-width;
+  margin-top: variables.$spacing_24;
+  color: var(--gray-700);
+  @include mixins-lib.rfonts(14, 22, 400);
+
+  a {
+    @include inkLink;
+  }
+}
+
 /* ---------- Figures ---------- */
 
 .blog_figure {

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import Link from 'next/link';
 
 // Inlined at build time. Without an API key the comments stay off: no element
 // and no script, so the post page renders exactly as it does without them.
@@ -42,13 +43,15 @@ export function blogDocumentKey(slug: string): string {
 export const commentsEnabled = apiKey !== '';
 
 /**
- * The live comment thread under a blog post. The element is only HTML until
- * the widget script defines it, and the script is added from an effect, so
- * nothing touches `customElements` during the static export.
+ * The live comment thread under a blog post, with a line pointing readers to
+ * the widget's docs. The element is only HTML until the widget script defines
+ * it, and the script is added from an effect, so nothing touches
+ * `customElements` during the static export. Without an API key it renders
+ * nothing and loads no script.
  */
 export function PostComments({ slug }: { slug: string }) {
   useEffect(() => {
-    if (document.getElementById(SCRIPT_ID)) return;
+    if (!commentsEnabled || document.getElementById(SCRIPT_ID)) return;
     const script = document.createElement('script');
     script.id = SCRIPT_ID;
     script.type = 'module';
@@ -56,13 +59,20 @@ export function PostComments({ slug }: { slug: string }) {
     document.head.appendChild(script);
   }, []);
 
+  if (!commentsEnabled) return null;
+
   return (
-    <yorkie-comments
-      key={slug}
-      class="blog_comments"
-      api-key={apiKey}
-      document-key={blogDocumentKey(slug)}
-      rpc-addr={rpcAddr || undefined}
-    />
+    <>
+      <yorkie-comments
+        key={slug}
+        class="blog_comments"
+        api-key={apiKey}
+        document-key={blogDocumentKey(slug)}
+        rpc-addr={rpcAddr || undefined}
+      />
+      <p className="blog_comments_credit">
+        These comments run on Yorkie Widgets. <Link href="/docs/sdks/widgets">Add them to your site</Link>
+      </p>
+    </>
   );
 }

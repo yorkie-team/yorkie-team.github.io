@@ -254,6 +254,50 @@
     }
   }
 
+  .widgets_content {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    column-gap: variables.$spacing_48;
+    align-items: center;
+
+    @include mixins-lib.tabletStart() {
+      display: block;
+    }
+
+    .sub_title code {
+      font-family: variables.$font-family-roboto;
+      font-size: 0.8em;
+      font-weight: 400;
+    }
+
+    .btn_box {
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: variables.$spacing_24;
+
+      .btn {
+        margin: 0;
+      }
+    }
+  }
+
+  .widgets_media {
+    border: 1px solid var(--gray-400);
+    border-radius: variables.$spacing_8;
+    background-color: var(--gray-100);
+    overflow: hidden;
+
+    @include mixins-lib.tabletStart() {
+      margin-top: variables.$spacing_40;
+    }
+
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+  }
+
   .product_card_list {
     $pc: '.product_card';
     display: flex;
