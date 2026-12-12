@@ -47,6 +47,7 @@ import TransformSVG from '@/public/assets/icons/icon_transform.svg';
 import ReactLogoSVG from '@/public/assets/icons/icon_react_logo.svg';
 import AndroidLogoSVG from '@/public/assets/icons/icon_android_logo.svg';
 import AppleLogoSVG from '@/public/assets/icons/icon_apple_logo.svg';
+import BrowserSVG from '@/public/assets/icons/icon_browser.svg';
 
 const svgMap = {
   star: <StarSVG />,
@@ -96,6 +97,7 @@ const svgMap = {
   reactLogo: <ReactLogoSVG />,
   androidLogo: <AndroidLogoSVG />,
   appleLogo: <AppleLogoSVG />,
+  browser: <BrowserSVG />,
 };
 type SVGType = keyof typeof svgMap;
 
