@@ -358,7 +358,7 @@ curl '{{API_ADDR}}/yorkie.v1.AdminService/GetSnapshotMeta' \
 
 #### POST /yorkie.v1.AdminService/ListChanges
 
-List the changes stored for a document, page by page, by server sequence.
+List the changes stored for a document, page by page, by server sequence. Since v0.7.32, the changes can be filtered by who made them and listed as digests without their operations, for example to review what an AI agent changed in a shared document.
 
 ##### Request
 
@@ -367,6 +367,12 @@ Parameters:
 - `previous_seq`: The server sequence to page from. The page starts after it when `is_forward` is `true`, and before it otherwise. Use `0` to start from the first change (forward) or the latest change (backward).
 - `page_size`: The number of changes to return.
 - `is_forward`: Whether to page toward newer changes.
+- `actor_ids` (v0.7.32+): Only return changes made by these actors, as base64-encoded actor IDs.
+- `client_keys` (v0.7.32+): Only return changes made by clients activated with these [client keys](/docs/sdks/js-sdk#client-key). A change matches when its actor is in `actor_ids` or belongs to one of `client_keys`. At most 100 filters in total, and client keys must not be empty.
+- `expected_epoch` (v0.7.32+): Fail with `ErrHistoryCompacted` if the document has been compacted since this epoch. See [Anchors and compaction](#anchors-and-compaction).
+- `view` (v0.7.32+): `CHANGE_VIEW_FULL` (the default) returns full changes; `CHANGE_VIEW_DIGEST` returns digests without operations.
+
+A request that sets `actor_ids`, `client_keys`, `expected_epoch` or the digest view is paged by a limit and returns `nextSeq`: `page_size` defaults to `100` and is capped at `1000`. Any other request is answered as before.
 
 ```bash
 curl '{{API_ADDR}}/yorkie.v1.AdminService/ListChanges' \
@@ -374,15 +380,61 @@ curl '{{API_ADDR}}/yorkie.v1.AdminService/ListChanges' \
   -H 'authorization: API-Key PROJECT_SECRET_KEY' \
   --data-raw '{
     "document_key": "document-1",
-    "previous_seq": 0,
-    "page_size": 10,
-    "is_forward": false
+    "previous_seq": 120,
+    "page_size": 1,
+    "is_forward": true,
+    "client_keys": ["agent-summarizer"],
+    "expected_epoch": 3,
+    "view": "CHANGE_VIEW_DIGEST"
   }'
 ```
 
 ##### Response
 
-`changes` is a list of `Change` messages as defined in [`resources.proto`](https://github.com/yorkie-team/yorkie/blob/main/api/yorkie/v1/resources.proto), each with its `id`, `message`, `operations` and `presenceChange`.
+- `changes`: A list of `Change` messages as defined in [`resources.proto`](https://github.com/yorkie-team/yorkie/blob/main/api/yorkie/v1/resources.proto), each with its `id`, `message`, `operations` and `presenceChange`. Set for the full view.
+- `digests` (v0.7.32+): A list of `ChangeDigest` messages, set for the digest view. Each has `serverSeq`, `clientSeq`, `lamport`, `actorId`, `clientKey`, `system`, `compactedBase`, `message`, `createdAt` and `operationCounts`.
+  - `clientKey` is the key of the client that made the change. It is empty when the client is unknown, and for a system change.
+  - `system` is `true` for a change made by the server itself (an admin update, a revision restore, compaction) or by a client that had no actor yet. Treat it as unreviewed, not as made by nobody.
+  - `compactedBase` is `true` for the single change compaction leaves at server sequence 1. Its `createdAt` is the time of the compaction.
+  - `operationCounts` counts the change's operations by type: `set`, `add`, `move`, `remove`, `edit`, `style`, `increase`, `tree_edit`, `tree_style` and `array_set`.
+- `history` (v0.7.32+): The document's `epoch`, `lastSeq` and, if it was ever compacted, `compactedAt`.
+- `nextSeq` (v0.7.32+): On limit-paged requests, the `previous_seq` of the next page in the same direction, or absent when there are no more changes. Requests answered as before never set it.
+
+```json
+{
+  "digests": [
+    {
+      "serverSeq": "121",
+      "clientSeq": 4,
+      "lamport": "57",
+      "actorId": "ZQf1mQAAAAAAAAAA",
+      "clientKey": "agent-summarizer",
+      "message": "summarize section 2",
+      "createdAt": "2026-12-12T09:30:12Z",
+      "operationCounts": { "edit": 3 }
+    }
+  ],
+  "history": { "epoch": "3", "lastSeq": "130" },
+  "nextSeq": "121"
+}
+```
+
+A client key identifies whoever activated a client with it, not a signed-in person, so treat `clientKey` as the app's own label for a client. Per-change client keys are visible to every member of the project.
+
+##### Anchors and compaction
+
+[Compaction](#post-yorkiev1adminservicecompactdocumentbyadmin) folds a document's history into one change and numbers later changes from 2 again, so a server sequence only means something together with the document's epoch. To review the changes made after some point:
+
+1. Before the work you want to review, list one change (`"page_size": 1, "view": "CHANGE_VIEW_DIGEST"`) and keep `history.epoch` and `history.lastSeq` as the anchor.
+2. Afterwards, list forward from `previous_seq` = the anchor's `lastSeq` with `expected_epoch` = the anchor's `epoch`, and follow `nextSeq` with the same `expected_epoch` until it is absent.
+3. If the request fails with `failed_precondition` (`ErrHistoryCompacted`), the document was compacted in between and those changes can no longer be listed one by one. Housekeeping compaction skips documents that are attached, and so does `CompactDocumentByAdmin` without `force`, so keep the document attached while the work runs if you need the review to be complete.
+
+A limit-paged request can also fail with `failed_precondition` (`ErrHistoryCompacted`) without `expected_epoch`, when the document is compacted, or removed and created again, while the request runs. Take a new anchor and retry.
+
+Other errors:
+- `invalid_argument` (`ErrTooManyChangeFilters`): more than 100 actor IDs and client keys in total.
+- `invalid_argument` (`ErrInvalidChangeFilter`): an empty client key.
+- `failed_precondition` (`ErrTooManyActorsToResolve`): a client-key filter on a document that more than 1000 distinct actors have changed. Filter by `actor_ids` instead.
 
 #### POST /yorkie.v1.AdminService/CompactDocumentByAdmin
 

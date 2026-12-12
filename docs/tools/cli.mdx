@@ -382,6 +382,7 @@ Usage:
   yorkie document [command]
 
 Available Commands:
+  changes     List the changes of a document, filtered by actor or client key
   create      Create a new document
   ls          List all documents in the project
   remove      Remove documents in the project
@@ -452,6 +453,34 @@ $ yorkie document ls default --forward
  6482cea0c38d5a06529bba96  test-document-4        0  ...         ...          ...         ...
  6482cea1c38d5a06529bbaa7  test-document-5        0  ...         ...          ...         ...
 ```
+
+#### Listing a Document's Changes
+
+List who changed a document using `changes` (v0.7.32+). It prints one row per change without its operations, and can filter by client key or actor ID. See [`ListChanges`](/docs/tools/admin-api#post-yorkiev1adminservicelistchanges) for what each field means.
+
+```
+Usage:
+  yorkie document changes [project name] [document key] [flags]
+
+Flags:
+      --actor stringArray        Only list changes made by this actor ID in hex (repeatable)
+      --client-key stringArray   Only list changes made by clients with this key (repeatable)
+      --epoch int                Fail if the document's epoch differs, i.e. it has been compacted since
+      --forward                  Whether to search forward or backward
+  -h, --help                     help for changes
+      --page-size int32          The number of changes to output per page (0 uses the server default)
+      --previous-seq int         The exclusive server sequence to start from (0 means the first or latest change)
+```
+
+```bash
+$ yorkie document changes test-project test-document --client-key agent-summarizer --previous-seq 120 --forward --epoch 3
+ SEQ  ACTOR                     CLIENT KEY        CREATED AT            OPS     MESSAGE
+ 121  6507f5990000000000000000  agent-summarizer  2026-12-12T09:30:12Z  edit:3  summarize section 2
+ 124  6507f5990000000000000000  agent-summarizer  2026-12-12T09:30:15Z  set:1   ...
+epoch: 3, last seq: 130, next seq: 0
+```
+
+Page with `--previous-seq` set to the printed next seq, and pass the same `--epoch` so that the command fails if the document is compacted between pages.
 
 #### Creating a Document
 
