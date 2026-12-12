@@ -5,45 +5,20 @@
 @use '../base/variables';
 
 .examples_page {
-  .top_banner {
-    padding-top: 54px;
-    padding-bottom: 100px;
-
-    @include mixins-lib.tabletStart() {
-      padding-top: 50px;
-      padding-bottom: variables.$spacing_32;
-    }
-
-    .img_box {
-      @include mixins-lib.tabletStart() {
-        width: 250px;
-        height: 298px;
-      }
-    }
-  }
-
-  .title_group {
-    padding-top: 70px;
-
-    @include mixins-lib.tabletStart() {
-      padding-top: 19px;
-    }
-  }
-
   .content {
     max-width: 1120px;
     margin: 0 auto;
-    padding: 120px variables.$spacing_40 240px;
+    padding: variables.$spacing_48 variables.$spacing_40 240px;
     box-sizing: border-box;
 
     @include mixins-lib.tabletStart() {
       width: 100%;
       max-width: none;
-      padding: 80px variables.$spacing_32 160px;
+      padding: variables.$spacing_40 variables.$spacing_32 160px;
     }
 
     @include mixins-lib.mobileStart() {
-      padding: 80px variables.$spacing_16 96px;
+      padding: variables.$spacing_24 variables.$spacing_16 96px;
     }
 
     &_inner {
