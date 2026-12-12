@@ -404,6 +404,17 @@
         margin: 0;
       }
     }
+
+    // One line of links to the three live examples, under the docs button.
+    .widgets_try {
+      margin-top: variables.$spacing_16;
+      @include mixins-lib.rfonts(14, 22, 500);
+      color: var(--gray-800);
+
+      .link {
+        text-underline-offset: 3px;
+      }
+    }
   }
 
   .widgets_media {

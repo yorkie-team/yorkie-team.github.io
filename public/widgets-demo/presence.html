@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Presence Widget · Yorkie Examples</title>
+    <!--
+      Host page for the live <yorkie-presence> example at /examples/widgets-presence.
+      Each pane of that page loads this file in an iframe, so every pane is a separate
+      visitor of the same page. The cursors and ink are drawn over #board, a card with a
+      fixed aspect ratio whose contents scale with its width, so a point on the card is
+      the same point in every pane however wide the pane is. The parent passes everything
+      as query params:
+
+        v    widget version (the site's JS SDK version)
+        doc  document key, one per day, computed once by the parent so all panes agree
+        rpc  Yorkie API address
+        key  public API key of the examples project (omitted for a local server)
+
+      Opened on its own, the page falls back to a daily key and the widget's defaults.
+    -->
+    <style>
+      @font-face {
+        font-family: Pretendard;
+        font-weight: 400;
+        font-display: swap;
+        src: url('/assets/fonts/Pretendard-Regular.woff') format('woff');
+      }
+      @font-face {
+        font-family: Pretendard;
+        font-weight: 600;
+        font-display: swap;
+        src: url('/assets/fonts/Pretendard-SemiBold.woff') format('woff');
+      }
+      /* The site's warm gray scale (styles/base/_color.scss) and its orange. */
+      :root {
+        --paper: #fefdfb;
+        --ink: #332e2b;
+        --ink-body: #514c49;
+        --ink-quiet: #6e6966;
+        --hairline: #e2dedb;
+        --tile: #f4f1ee;
+        --shape: #c2bdba;
+        --accent: #fc8539;
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        --paper: #332e2b;
+        --ink: #fefdfb;
+        --ink-body: #faf8f6;
+        --ink-quiet: #c2bdba;
+        --hairline: #6e6966;
+        --tile: #3f3a37;
+        --shape: #6e6966;
+        color-scheme: dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme]) {
+          --paper: #332e2b;
+          --ink: #fefdfb;
+          --ink-body: #faf8f6;
+          --ink-quiet: #c2bdba;
+          --hairline: #6e6966;
+          --tile: #3f3a37;
+          --shape: #6e6966;
+          color-scheme: dark;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--paper);
+      }
+      body {
+        color: var(--ink-body);
+        font:
+          16px/1.6 Pretendard,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      ::selection {
+        background: rgba(252, 133, 57, 0.32);
+      }
+      main {
+        max-width: 560px;
+        margin: 0 auto;
+        padding: 16px 20px;
+      }
+      .page_head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 16px;
+        margin: 0 0 4px;
+      }
+      h1 {
+        margin: 0;
+        color: var(--ink);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+        text-wrap: balance;
+      }
+      .page_lede {
+        margin: 0 0 12px;
+        color: var(--ink-quiet);
+        font-size: 14px;
+      }
+      /* The area cursors and ink are drawn over. Its height follows its width and everything
+         inside is sized in container units, so the layout is the same at every pane size. It also
+         shrinks to fit a short pane, leaving room for the heading above it. */
+      #board {
+        container-type: inline-size;
+        width: min(100%, (100vh - 112px) * 2);
+        margin: 0 auto;
+        aspect-ratio: 2 / 1;
+        padding: 3.5cqi;
+        border: 1px solid var(--hairline);
+        border-radius: 8px;
+        user-select: none;
+      }
+      .covers {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 3.5cqi;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .cover {
+        display: flex;
+        flex-direction: column;
+        gap: 0.8cqi;
+        min-height: 0;
+      }
+      .cover_art {
+        position: relative;
+        flex: 1;
+        border-radius: 1.2cqi;
+        background: var(--tile);
+        overflow: hidden;
+      }
+      .cover_art span {
+        position: absolute;
+        display: block;
+      }
+      .cover_name {
+        color: var(--ink);
+        margin-top: 0.8cqi;
+        font-size: 3.6cqi;
+        font-weight: 600;
+        line-height: 1.2;
+      }
+      .cover_note {
+        color: var(--ink-quiet);
+        font-size: 3cqi;
+        line-height: 1.2;
+      }
+      /* Cover A: a sun over a horizon. */
+      .art_a .sun {
+        left: 30%;
+        top: 22%;
+        width: 40%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      .art_a .ground {
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 38%;
+        background: var(--shape);
+      }
+      /* Cover B: three stacked bars. */
+      .art_b .bar {
+        left: 16%;
+        height: 9%;
+        border-radius: 1cqi;
+        background: var(--shape);
+      }
+      .art_b .bar1 {
+        top: 24%;
+        width: 68%;
+      }
+      .art_b .bar2 {
+        top: 42%;
+        width: 50%;
+        background: var(--accent);
+      }
+      .art_b .bar3 {
+        top: 60%;
+        width: 60%;
+      }
+      /* Cover C: an arch in a frame. */
+      .art_c .frame {
+        inset: 16% 18%;
+        border: 1.2cqi solid var(--shape);
+        border-radius: 40cqi 40cqi 1cqi 1cqi;
+      }
+      .art_c .dot {
+        left: 44%;
+        bottom: 26%;
+        width: 12%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      .demo_error {
+        color: var(--ink-quiet);
+        font-size: 14px;
+      }
+    </style>
+    <script>
+      // Follow the site theme when framed by it (same origin): the site toggles `.darkmode` on <html>.
+      // Opened on its own, the page follows the system preference through the media query above.
+      (function () {
+        var root = document.documentElement;
+        var host;
+        try {
+          host = window.parent !== window ? window.parent.document.documentElement : null;
+        } catch (e) {
+          host = null;
+        }
+        if (!host) return;
+        var sync = function () {
+          root.setAttribute('data-theme', host.classList.contains('darkmode') ? 'dark' : 'light');
+        };
+        sync();
+        new MutationObserver(sync).observe(host, { attributes: true, attributeFilter: ['class'] });
+      })();
+    </script>
+  </head>
+  <body>
+    <main>
+      <div class="page_head">
+        <h1>Pick a cover</h1>
+        <span id="presence"></span>
+      </div>
+      <p class="page_lede">Point at the one you like for the spring issue, or turn on Draw and circle it.</p>
+      <div id="board">
+        <ul class="covers">
+          <li class="cover">
+            <div class="cover_art art_a" aria-hidden="true"><span class="sun"></span><span class="ground"></span></div>
+            <span class="cover_name">Cover A</span>
+            <span class="cover_note">Sunrise</span>
+          </li>
+          <li class="cover">
+            <div class="cover_art art_b" aria-hidden="true">
+              <span class="bar bar1"></span><span class="bar bar2"></span><span class="bar bar3"></span>
+            </div>
+            <span class="cover_name">Cover B</span>
+            <span class="cover_note">Headlines</span>
+          </li>
+          <li class="cover">
+            <div class="cover_art art_c" aria-hidden="true"><span class="frame"></span><span class="dot"></span></div>
+            <span class="cover_name">Cover C</span>
+            <span class="cover_note">Doorway</span>
+          </li>
+        </ul>
+      </div>
+    </main>
+    <script>
+      (function () {
+        var params = new URLSearchParams(location.search);
+        var mount = document.getElementById('presence');
+
+        // Only an exact release version reaches the script URL, never a path or a range.
+        var version = params.get('v') || '';
+        if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(version)) {
+          mount.outerHTML =
+            '<span class="demo_error">This demo needs a widget version. Open it from the Yorkie examples page.</span>';
+          return;
+        }
+
+        // Same rule as the widget: 4-120 characters from a-z A-Z 0-9 - . _ ~
+        var doc = params.get('doc') || '';
+        if (!/^[a-zA-Z0-9\-._~]{4,120}$/.test(doc)) {
+          doc = 'widgets-presence-' + new Date().toISOString().substring(0, 10).replace(/-/g, '');
+        }
+
+        // Every pane stands for a different visitor, but the panes share this site's storage, where
+        // the widget keeps one name per browser. Hiding storage from this frame makes the widget
+        // pick a fresh name for each pane load, as it does in a sandboxed frame. Quiet is then not
+        // remembered either, which is fine for a demo.
+        try {
+          Object.defineProperty(window, 'localStorage', {
+            configurable: true,
+            get: function () {
+              throw new DOMException('Storage is off in this demo.', 'SecurityError');
+            },
+          });
+        } catch (e) {
+          // The panes share a name. The demo still works.
+        }
+
+        var el = document.createElement('yorkie-presence');
+        el.setAttribute('document-key', doc);
+        el.setAttribute('theme', 'auto');
+        el.setAttribute('cursors', '');
+        el.setAttribute('ink', '');
+        el.setAttribute('area', '#board');
+
+        var key = params.get('key') || '';
+        if (/^[A-Za-z0-9]+$/.test(key)) el.setAttribute('api-key', key);
+
+        var rpc = params.get('rpc') || '';
+        try {
+          var url = new URL(rpc);
+          if (url.protocol === 'https:' || url.protocol === 'http:') el.setAttribute('rpc-addr', url.origin);
+        } catch (e) {
+          // Leave rpc-addr unset: the widget defaults to https://api.yorkie.dev.
+        }
+
+        mount.replaceWith(el);
+
+        var script = document.createElement('script');
+        script.type = 'module';
+        script.src = 'https://cdn.jsdelivr.net/npm/@yorkie-js/widgets@' + version + '/dist/yorkie-js-widgets.js';
+        document.head.appendChild(script);
+      })();
+    </script>
+  </body>
+</html>

@@ -5,10 +5,11 @@ order: 36
 
 ## Widgets
 
-Widgets add live features to any static page, such as plain HTML, Hugo, Jekyll, Astro, or GitHub Pages sites. You add one script tag and a public API key: no build step and no backend of your own. The `@yorkie-js/widgets` package has two elements:
+Widgets add live features to any static page, such as plain HTML, Hugo, Jekyll, Astro, or GitHub Pages sites. You add one script tag and a public API key: no build step and no backend of your own. The `@yorkie-js/widgets` package has three elements:
 
 - **`<yorkie-comments>`**: a live comment thread with reactions and a count of the people reading the page now.
 - **[`<yorkie-counter>`](#counter)**: a live page-view count and the same reading-now count, small enough for a post's meta line or a footer.
+- **[`<yorkie-presence>`](#presence)**: who is on the page right now, with optional live cursors and short strokes of ink that fade.
 
 <ThemeImage
   light="/assets/images/docs/widgets-hero-light.webp"
@@ -22,13 +23,16 @@ Widgets add live features to any static page, such as plain HTML, Hugo, Jekyll, 
 
 1. Create a project in the [Dashboard]({{DASHBOARD_PATH}}) and copy its public API key.
 2. In the project settings, set [Allowed Origins](/docs/advanced/security#allowed-origins) to your site, for example `https://blog.example.com`.
-3. Add the script to your page once, then the elements you want: comments after the article rather than inside the post body, the counter in the post's meta line or footer.
+3. Add the script to your page once, then the elements you want: comments after the article rather than inside the post body, the counter in the post's meta line or footer, presence in the page header.
 
 ```html
 <script
   type="module"
   src="https://cdn.jsdelivr.net/npm/@yorkie-js/widgets@{{YORKIE_JS_VERSION}}/dist/yorkie-js-widgets.js"
 ></script>
+
+<!-- In the page header -->
+<yorkie-presence api-key="YOUR_PUBLIC_API_KEY"></yorkie-presence>
 
 <!-- In the post's meta line or the footer -->
 <yorkie-counter api-key="YOUR_PUBLIC_API_KEY"></yorkie-counter>
@@ -37,11 +41,11 @@ Widgets add live features to any static page, such as plain HTML, Hugo, Jekyll, 
 <yorkie-comments api-key="YOUR_PUBLIC_API_KEY"></yorkie-comments>
 ```
 
-The one script defines both elements, so use either one alone or both together.
+The one script defines all three elements, so use any of them alone or together.
 
 Keep the exact version and the full `/dist/yorkie-js-widgets.js` path in the URL. The entry file loads the SDK from a second file next to itself, so a range URL such as `@0` or a bare package URL can serve files from different releases or fail to find the SDK file.
 
-Open the page. The counter shows the page's views right away; scroll down to the comments. Comments and reactions you post show up in every other window that has the page open, without a reload.
+Open the page. The presence strip shows you, the counter shows the page's views right away; scroll down to the comments. Comments and reactions you post show up in every other window that has the page open, without a reload.
 
 #### Placing Comments in Your Theme
 
@@ -57,12 +61,12 @@ The [package README](https://github.com/yorkie-team/yorkie-js-sdk/tree/main/pack
 #### Other Ways to Load It
 
 - **unpkg**: the same files are at `https://unpkg.com/@yorkie-js/widgets@{{YORKIE_JS_VERSION}}/dist/yorkie-js-widgets.js`.
-- **npm**: with a bundler, `npm install @yorkie-js/widgets` and `import '@yorkie-js/widgets'` define both elements the same way.
+- **npm**: with a bundler, `npm install @yorkie-js/widgets` and `import '@yorkie-js/widgets'` define all three elements the same way.
 - **Server rendering**: the import defines Custom Elements, so with server rendering (Astro frontmatter, a Next.js server component) import it from client code.
 
 ### Attributes
 
-Both widgets take the same attributes.
+All three widgets take the same attributes; presence adds three more (see [Presence](#presence)).
 
 | Attribute      | Default                        | Meaning                                                      |
 | -------------- | ------------------------------ | ------------------------------------------------------------ |
@@ -71,7 +75,7 @@ Both widgets take the same attributes.
 | `document-key` | derived from the page location | Document key: 4-120 characters from `a-z A-Z 0-9 - . _ ~`    |
 | `theme`        | `auto`                         | `light`, `dark`, or `auto` (follows the page's background)   |
 
-By default each page gets one comment thread. The key is `comments-` plus the page's host and path and a short hash of them; the counter uses the same with `views-` (see [Counter](#counter)). The URL is normalized first: host case, a trailing slash or `index.html`, and the spelling of percent-escapes do not matter, and query strings and hashes are ignored.
+By default each page gets one comment thread. The key is `comments-` plus the page's host and path and a short hash of them; the counter uses the same with `views-` (see [Counter](#counter)), and presence with `presence-`. The URL is normalized first: host case, a trailing slash or `index.html`, and the spelling of percent-escapes do not matter, and query strings and hashes are ignored.
 
 Set `document-key` when that is not what you want:
 
@@ -105,7 +109,7 @@ yorkie-comments {
 }
 ```
 
-Set `theme="light"` or `theme="dark"` only to force a theme, and make it match the page behind the widget. The counter takes the same variables, except `--yorkie-danger` and `--yorkie-max-width`.
+Set `theme="light"` or `theme="dark"` only to force a theme, and make it match the page behind the widget. The counter and presence take the same variables, except `--yorkie-danger` and `--yorkie-max-width`.
 
 ### Troubleshooting
 
@@ -130,7 +134,7 @@ While you test on a local server, add its origin, such as `http://localhost:1313
 
 Each comment thread is one Yorkie [Document](/docs/sdks/js-sdk#document), and the reader count comes from a [Channel](/docs/sdks/js-sdk#channel) derived from the same key. In the recording above, the comment and the reaction travel through the Document, and the count through the Channel.
 
-The entry script is small (about 24 KB gzip): it defines the elements and draws their frame, then loads the SDK (about 205 KB gzip) while the browser is idle. The comments widget connects only when it scrolls within 200px of the viewport, and releases the connection when the element leaves the page. All UI lives in a Shadow DOM, and comment text is rendered as text, never as HTML.
+The entry script is small (about 24 KB gzip): it defines the elements and draws their frame, then loads the SDK (about 205 KB gzip) while the browser is idle. The comments widget connects only when it scrolls within 200px of the viewport; the counter and presence connect once the page is idle. Each releases its connection when the element leaves the page. All UI lives in a Shadow DOM, and comment text is rendered as text, never as HTML.
 
 ### Counter
 
@@ -205,6 +209,94 @@ When the counter cannot start, the message appears under the strip.
 | Couldn’t load the view count. The API key was refused. Check api-key and the project’s allowed origins.        | The key is wrong, or the page's origin is not in the project's Allowed Origins. Fix it, then select **Try again**.                |
 | Dashes instead of digits                                                                                       | The document at that key holds something other than a count, for example because it shares a key with comments. The widget leaves it alone; give the counter its own `document-key`. |
 
+### Presence
+
+`<yorkie-presence>` shows who is on the page right now: a dark strip with a live dot, the number of people here, and a colored dot with each visitor's initial. With two more attributes it also shows their cursors as they move over the page, and lets them draw short strokes that fade.
+
+<ThemeImage
+  light="/assets/images/docs/widgets-presence-light.webp"
+  dark="/assets/images/docs/widgets-presence-dark.webp"
+  alt="A blog post with the presence strip above its title: Here now 04 and four colored dots. Over the text, two other visitors' cursors carry their names, and a short stroke of ink fades under one line."
+  width={1600}
+  height={1000}
+/>
+
+It loads from the same script tag as the other widgets; on a page with several, add the script once.
+
+```html
+<yorkie-presence api-key="YOUR_PUBLIC_API_KEY"></yorkie-presence>
+```
+
+The strip shows up to five dots, then `+K` for the rest. The visitor's own dot comes first, marked as theirs. Hover a dot for the name; screen readers hear "You and 2 others are here." Each visitor gets a random name, such as "Amber Otter", and a color, made once and kept in that browser. It is not the name they use in comments.
+
+#### Placing Presence
+
+Like the counter, presence is an inline block sized to its content, with no margins, and its text follows the surrounding font size, down to 13px. It fits in a page header, next to a title, or in a post's meta line. It connects once the page is idle, wherever it sits, so a strip in a header counts readers who never scroll.
+
+#### Live Cursors and Ink
+
+Add `cursors` to show where other visitors point, and `ink` to let them draw:
+
+```html
+<yorkie-presence
+  api-key="YOUR_PUBLIC_API_KEY"
+  cursors
+  ink
+  area="main"
+></yorkie-presence>
+```
+
+| Attribute | Default | Meaning                                                                        |
+| --------- | ------- | ------------------------------------------------------------------------------ |
+| `cursors` | off     | Show other visitors' cursors over `area`, and share yours                      |
+| `ink`     | off     | Add a Draw toggle for short strokes that fade within seconds; needs `cursors`  |
+| `area`    | `body`  | CSS selector of the element cursors and ink are drawn over                     |
+
+- **Cursors**: while a visitor's pointer is over `area`, others see an arrow in that visitor's color with their name. Each visitor sends its position at most about 12 times a second, so the arrow glides smoothly between updates instead of jumping. A jump across a large part of `area` still moves at once. Up to 8 cursors show at once. A cursor goes away when the pointer leaves `area`, when the tab is hidden, or after 5 seconds without movement.
+- **Quiet**: with `cursors`, the strip has a Quiet toggle. It stops sharing the visitor's cursor and hides everyone else's. The browser remembers it.
+- **Draw**: with `ink`, the strip has a Draw toggle. In draw mode the visitor draws over `area` with a pen cursor, and each stroke fades from its tail within about 1.5 seconds. Escape or the toggle leaves draw mode. Outside it the page works as usual, so selecting text and clicking links are untouched.
+- **Touch screens**: phones and other coarse pointers never share a cursor or ink, since they have no hover. They still see other visitors' cursors.
+- **Reduced motion**: with `prefers-reduced-motion`, cursors jump to each new position instead of gliding.
+
+#### Choosing the Area
+
+Cursor positions are shared as fractions of `area`'s width and height, not as pixels. A cursor at the middle of your `area` lands at the middle of everyone else's, whatever their window size. So pick an element whose layout stays the same across widths, such as a fixed-width column, a figure, or a card. On text that reflows with the window, a cursor can land on a different word than the visitor pointed at. The default, `body`, works for a page with a fixed-width layout.
+
+#### Reacting to Company
+
+The element fires a `presencechange` event whenever the count changes, with the count in `event.detail.count` (0 while it is not known yet). A page can use it to react to company, such as playing a scripted demo only while the visitor is alone:
+
+```js
+const presence = document.querySelector('yorkie-presence');
+presence.addEventListener('presencechange', (event) => {
+  demo.hidden = event.detail.count > 1;
+});
+```
+
+#### Presence Document Key
+
+Presence takes the same [attributes](#attributes) as the other widgets. Its derived key is `presence-` plus the page's host and path and a short hash of them. Leave `document-key` unset, or give presence a key of its own.
+
+<Alert status="warning">Do not give presence the same `document-key` as comments or the counter. Use its own key, such as `presence-` plus the same suffix.</Alert>
+
+#### Styling Presence
+
+Presence takes the same [styling variables](#styling) as the counter. The dots, cursors, and ink take each visitor's color from the widget's own palette; the variables do not change them.
+
+#### Presence Troubleshooting
+
+When presence cannot start, the message appears under the strip.
+
+| Message                                                                                                    | What to check                                                                                                       |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| The presence strip needs an API key. Set `api-key` on `<yorkie-presence>` to your project’s public key...  | The element has no `api-key` (and no `rpc-addr`). Add the public key from the Dashboard.                            |
+| This document-key is not valid...                                                                          | `document-key` must be 4-120 characters from `a-z A-Z 0-9 - . _ ~`.                                                 |
+| Couldn’t load who is here. The API key was refused. Check api-key and the project’s allowed origins.       | The key is wrong, or the page's origin is not in the project's Allowed Origins. Fix it, then select **Try again**.  |
+
+- **No cursors show**: check that `cursors` is set, that the selector in `area` matches an element on the page, and that Quiet is off. Cursors show only while another visitor's pointer is over `area`, and phones never send one.
+- **Cursors land in the wrong place**: `area` reflows with the window, so the same fraction points at different content. Pick an element with a fixed layout.
+- **Updates stop on a self-hosted server**: comments and the counter each keep two connections open, presence one. Over plain `http://` without HTTP/2, browsers allow six per host, so more than two widgets on one page can run out. Serve the API over HTTP/2.
+
 ### Trust Model and Limits
 
 <Alert status="warning">Visitors are anonymous. A visitor's name and a random id are kept in the browser's `localStorage`, which lets them delete their own comments from that browser. This is a convenience, not authentication: anyone with the public API key can write to any thread of the project. There is no moderation yet.</Alert>
@@ -216,15 +308,18 @@ Protect a project with the server's controls, not the widget's:
 
 The same key lets anyone raise, reset, or replace a page's view count, so treat the count as a rough signal, not analytics.
 
+Presence names are random and kept in the visitor's browser. Presence stores nothing but who is here: cursors leave with the visitor, and ink is never saved.
+
 The reader count can lag: a closed tab can still count for up to about 25 seconds, and a reload counts twice in that window.
 
 ### See It Live
 
-Both widgets run on every post of the [Yorkie blog](/blog): the counter in the byline and comments under the post. Each also has an example page of its own; open one in two windows to watch it sync.
+Comments and the counter run on every post of the [Yorkie blog](/blog): the counter in the byline and comments under the post. Presence runs on the [yorkie.dev landing page](/): its strip sits in the hero's title bar, and visitors see each other's cursors and can draw over the hero. Each widget also has an example page of its own; open one in two windows to watch it sync.
 
 - [Comments widget example](/examples/widgets-comments): the reading count, comments, and reactions.
 - [Counter widget example](/examples/widgets-counter): the view count and the reading count.
+- [Presence widget example](/examples/widgets-presence): who is here, live cursors, and ink.
 
 ### Next Steps
 
-Both widgets are built on two pieces of the JavaScript SDK: a Document holds each thread's comments and reactions or each page's view count, and a Channel counts who is reading. To build your own collaborative UI on the same pieces, start with the [JavaScript SDK](/docs/sdks/js-sdk).
+The widgets are built on pieces of the JavaScript SDK: a Document holds each thread's comments and reactions or each page's view count, a Channel counts who is reading, and a Document's [Presence](/docs/sdks/js-sdk#presence) carries who is here, their cursors, and their ink. To build your own collaborative UI on the same pieces, start with the [JavaScript SDK](/docs/sdks/js-sdk).

@@ -1,8 +1,8 @@
-// Shared by the blog's comments and view counter: one production project, one
-// script, one set of element types.
+// Shared by the blog's comments and view counter and the landing hero's
+// presence strip: one production project, one script, one set of element types.
 
-// Inlined at build time. Without an API key both widgets stay off: no element
-// and no script, so the post page renders exactly as it does without them.
+// Inlined at build time. Without an API key the widgets stay off: no element
+// and no script, so each page renders exactly as it does without them.
 export const widgetsApiKey = process.env.NEXT_PUBLIC_YORKIE_COMMENTS_API_KEY || '';
 export const widgetsRpcAddr = process.env.NEXT_PUBLIC_YORKIE_COMMENTS_RPC_ADDR || undefined;
 export const widgetsEnabled = widgetsApiKey !== '';
@@ -59,11 +59,19 @@ type YorkieWidgetAttributes = {
 type YorkieWidgetElement = React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> &
   YorkieWidgetAttributes;
 
+// `cursors` and `ink` are boolean attributes: pass '' to set them.
+type YorkiePresenceElement = YorkieWidgetElement & {
+  cursors?: '';
+  ink?: '';
+  area?: string;
+};
+
 declare global {
   namespace JSX {
     interface IntrinsicElements {
       'yorkie-comments': YorkieWidgetElement;
       'yorkie-counter': YorkieWidgetElement;
+      'yorkie-presence': YorkiePresenceElement;
     }
   }
 }
