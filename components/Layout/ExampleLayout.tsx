@@ -4,6 +4,7 @@ import Link from 'next/link';
 import classNames from 'classnames';
 import { Button, Icon } from '@/components';
 import { useCurrentExample } from '@/components/exampleView/currentExample';
+import { PlatformSwitcher } from '@/components/exampleView/PlatformSwitcher';
 import LogoGnbSVG from '@/public/assets/icons/logo_gnb.svg';
 
 type ExampleViewType = 'full' | 'show' | 'grid' | 'split';
@@ -57,6 +58,7 @@ export function ExampleLayout({
           </span>
           <h1 className="nav_text">{breadcrumbTitle}</h1>
         </nav>
+        <PlatformSwitcher example={example} />
       </header>
       <main className="container">{children({ viewType })}</main>
     </div>
