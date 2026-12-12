@@ -565,6 +565,12 @@ html {
         // Let long identifiers break inside a cell instead of widening the table.
         overflow-wrap: anywhere;
         min-width: 143px;
+
+        // Keep identifiers in inline code whole; the table scrolls inside .table_box.
+        code {
+          overflow-wrap: normal;
+          word-break: keep-all;
+        }
         padding: 4px variables.$spacing_8;
         border-right: 1px solid var(--gray-400);
         border-bottom: 1px solid var(--gray-400);
