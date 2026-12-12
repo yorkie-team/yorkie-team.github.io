@@ -1,0 +1,110 @@
+---
+title: 'Live comments, counts and presence on a static page'
+description: 'A static page has no server for comments, live counts or presence. Yorkie Widgets add all three with one script tag. Here is how they work and where they stop.'
+date: 2026-12-13
+author: 'Yorkie Team'
+topic: 'Widgets'
+spec:
+  problem: 'Add comments, a live page view count and presence to a static page, with no backend of your own.'
+  chose: 'Web components that keep each page in its own Yorkie document, loaded from one script tag with a public API key.'
+  shipped: '@yorkie-js/widgets v0.7.31 (comments), v0.7.32 (counter, presence)'
+  readNext:
+    - label: 'Widgets in the docs'
+      href: '/docs/sdks/widgets'
+    - label: 'Live example: comments'
+      href: '/examples/widgets-comments'
+    - label: 'Live example: counter'
+      href: '/examples/widgets-counter'
+    - label: 'Live example: presence'
+      href: '/examples/widgets-presence'
+---
+
+A blog built with Hugo or Jekyll is a folder of HTML files. No server of yours runs behind it. So there is nowhere to store comments, count page views or show who else is reading.
+
+Look at the byline of this post. "READING NOW" and "VIEWS" are live, and they come from a Yorkie widget. So does the comment thread at the bottom. Yorkie Widgets add all three with one script tag and a public API key.
+
+## The usual answers borrow a server
+
+Most tools for static pages borrow a server from someone. Each pays for it differently.
+
+- **GitHub-backed comments**, such as giscus, keep the thread in GitHub. Readers need a GitHub account to post. The thread does not update live.
+- **Self-hosted comment tools** need a backend you deploy and run, often on free serverless hosting.
+- **Free counters answer once per page load.** The number never moves while the page is open. Some cache it for up to four hours.
+- **Hosted comment services** usually charge for live updates.
+- **Collaboration SDKs** ship their live UI for React, or need your backend to sign a token first.
+
+Yorkie Widgets are live by default and need no backend of yours. They are plain HTML, so they work in any page. They are open source, and you can self-host the Yorkie server.
+
+## One script tag adds three widgets
+
+The package `@yorkie-js/widgets` defines three custom elements. One script loads them all, and you place each where you want it. The snippet is in [Try it](#try-it).
+
+**`<yorkie-comments>` is a live thread.** New comments appear without a reload. Readers can react with 👍 🎉 ❤️ 👀. A "reading now" count shows how many people have the page open. The thread shows the newest 50 comments and a button for older ones. You can delete your own comments, with a second click to confirm.
+
+**`<yorkie-counter>` shows page views and "reading now", both live.** Each page load adds at most one page view. Numbers above 999,999 shorten to `1.2M` or `1.2B`. Screen readers hear the full number.
+
+**`<yorkie-presence>` shows who is here.** It draws a `● HERE NOW` strip with up to five dots, and `+K` for the rest. You come first. Each visitor gets a random name, like "Amber Otter", and a color.
+
+With the `cursors` attribute, you also see other visitors' cursors over one area of the page. Set that area with a CSS selector in `area`. A cursor disappears after five seconds without movement. With `ink`, which needs `cursors`, a Draw toggle lets visitors draw. Each stroke fades after about 1.5 seconds. Touch devices see other cursors but never send their own.
+
+Comments use your page's font and text color. The counter and presence strips take their colors from CSS variables you can override. The default theme follows your page's background and its light/dark toggle.
+
+## yorkie.dev runs all three
+
+yorkie.dev is a static site. Every post on this blog has a `<yorkie-counter>` in its byline and a `<yorkie-comments>` thread at the bottom. Both use the post's slug as the document key, so a post keeps its thread and count if its path or domain changes.
+
+The landing page uses `<yorkie-presence>` with `cursors` and `ink` over the hero window. Every visitor shares one room. Alone, you see "HERE NOW 01" and replayed cursors. When someone arrives, real cursors replace them. The page switches on the `presencechange` event.
+
+## Each page is its own Yorkie document
+
+Yorkie is a server for documents that many clients edit at once. Each widget keeps a page's state in one Yorkie document. Readers of the page are its clients, so one reader's change reaches the others.
+
+The widget builds the document key from the page URL. It ignores query strings, `#` fragments, a trailing slash and `index.html`. You can set your own key with the `document-key` attribute. The [docs](/docs/sdks/widgets) explain the key format.
+
+Comments and counts outlast the visit. Cursors do not.
+
+| Widget | What Yorkie keeps |
+| --- | --- |
+| `<yorkie-comments>` | Each comment, and who reacted with which emoji |
+| `<yorkie-counter>` | One counter for the page |
+| `<yorkie-presence>` | Nothing. Names, cursors and ink exist only while visitors are connected |
+
+## Readers stay anonymous
+
+There is no login. A commenter types a name. On their first comment or reaction, the widget makes a random id. Both are saved in `localStorage`. If storage is blocked, they last only for that visit.
+
+The id is what lets you delete your own comments. It is a convenience, not authentication. Another browser is another visitor. Presence picks a separate random name.
+
+## Most of the code loads after the page
+
+The script entry is about 30 KB gzipped. The Yorkie SDK is about 205 KB gzipped, and it loads while the page is idle. Comments connect when the thread is within 200 pixels of the screen. The counter and presence connect on idle, so a footer counter still counts readers who never scroll. Cursor code loads only when `cursors` is on.
+
+## What is still open
+
+- **Anyone with the public API key can write.** The key is in your page source. With it, anyone can post to any thread in your project or change any page view count. The server caps each document's size.
+- **Allowed Origins only stops browsers.** It blocks other websites from using your key. A script outside a browser can forge the origin.
+- **There is no moderation yet.** The widget cannot hide or remove other people's comments. If spam would hurt your site, start with the counter and presence. They hold no text that readers write.
+- **The counter counts page views, not unique visitors.** A visitor id would come from the browser, which can lie.
+- **The counter may run slightly low.** It never counts one load twice, but it can miss one.
+- **Identity lives in one browser.** Clear its storage, and the widget forgets you. You can no longer delete your earlier comments, and presence gives you a new random name.
+
+## Try it
+
+1. Get a public API key from the [Yorkie Dashboard](/dashboard).
+2. Set Allowed Origins to your site's address.
+3. Paste the script and the elements you want into your page. In a static site generator, put them in your post layout.
+
+```html
+<script
+  type="module"
+  src="https://cdn.jsdelivr.net/npm/@yorkie-js/widgets@0.7.32/dist/yorkie-js-widgets.js"
+></script>
+
+<yorkie-counter api-key="YOUR_PUBLIC_API_KEY"></yorkie-counter>
+<yorkie-presence api-key="YOUR_PUBLIC_API_KEY" cursors></yorkie-presence>
+<yorkie-comments api-key="YOUR_PUBLIC_API_KEY"></yorkie-comments>
+```
+
+Pin an exact version and keep the full `/dist/` path. The entry loads the SDK from the file next to it. You can also `npm install @yorkie-js/widgets` and import it in a browser bundle.
+
+The [Widgets docs](/docs/sdks/widgets) cover every attribute. Each widget also has its own example: [comments](/examples/widgets-comments), [counter](/examples/widgets-counter) and [presence](/examples/widgets-presence). Or leave a comment below; that thread is a `<yorkie-comments>` too.
