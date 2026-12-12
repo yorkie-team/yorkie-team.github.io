@@ -35,7 +35,7 @@ export const EXAMPLE_GROUPS: Record<ExampleGroupId, { title: string; desc: strin
   },
   'simultaneous-cursors': {
     title: 'Simultaneous Cursors',
-    desc: 'Live cursors and drawing shared through Presence. The web version adds reactions and a pen whose ink is saved.',
+    desc: 'Live cursors and shared drawing through Presence. The web version adds reactions and a saved pen.',
   },
   'rich-text-editor': {
     title: 'Rich Text Editor',
