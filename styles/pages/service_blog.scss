@@ -340,6 +340,13 @@ $text-width: 600px;
 }
 
 .blog_post_byline {
+  // The view counter is a board chip, not text, so it follows the text with a
+  // gap instead of a " · ". When the line runs out it wraps whole to its own
+  // line, with no separator left at either end.
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: variables.$spacing_8 12px;
   margin-top: variables.$spacing_24;
   color: var(--gray-700);
   @include mixins-lib.rfonts(14, 22, 500);
@@ -736,29 +743,35 @@ $text-width: 600px;
 
 /* ---------- Post: comments ---------- */
 
-// The <yorkie-comments> widget after the post footer, in the prose column.
-// Its list inherits the page font and ink; only the counter board has its own
-// colors, so it takes the site's ink in light mode and a raised paper step in
-// dark mode, where gray-900 would turn into a light slab.
-.blog_comments {
-  display: block;
-  max-width: $prose-width;
-  margin-top: variables.$spacing_72;
-  --yorkie-max-width: none;
+// The <yorkie-comments> widget after the post footer, in the prose column,
+// and the <yorkie-counter> in the byline. Comments' list inherits the page
+// font and ink; only the boards have their own colors, so they take the
+// site's ink in light mode and a raised paper step in dark mode, where
+// gray-900 would turn into a light slab. Both boards match.
+.blog_comments,
+.blog_views {
   --yorkie-board-bg: var(--gray-900);
   --yorkie-board-live: var(--orange-0);
   --yorkie-focus: var(--gray-900);
   --yorkie-ui-font: #{variables.$font-family-common};
   --yorkie-mono-font: #{variables.$font-family-roboto};
   --yorkie-radius: 4px;
+}
+
+.darkmode .blog_comments,
+.darkmode .blog_views {
+  --yorkie-board-bg: var(--gray-50);
+}
+
+.blog_comments {
+  display: block;
+  max-width: $prose-width;
+  margin-top: variables.$spacing_72;
+  --yorkie-max-width: none;
 
   @include mixins-lib.mobileStart() {
     margin-top: variables.$spacing_56;
   }
-}
-
-.darkmode .blog_comments {
-  --yorkie-board-bg: var(--gray-50);
 }
 
 .blog_comments_credit {
