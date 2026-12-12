@@ -4,6 +4,12 @@
 @use '../base/mixins-lib';
 @use '../base/variables';
 
+// The reading measure: every block of an article, code included, shares it so
+// their right edges line up. 760px is about 105 characters of 16px Pretendard,
+// already long for prose; do not widen it. Code (15px Roboto Mono) fits about
+// 78 characters and scrolls past that.
+$measure: 760px;
+
 html {
   scroll-padding-top: 70px;
 
@@ -194,8 +200,8 @@ html {
 
     &_inner {
       position: relative;
-      // Same measure as the prose, so the bar does not outweigh the title.
-      max-width: 760px;
+      // Same measure as the article, so the bar does not outweigh the title.
+      max-width: $measure;
       border: 1px solid var(--gray-400);
       border-radius: 8px;
       background: var(--gray-000);
@@ -390,13 +396,18 @@ html {
     flex: 1 1 100%;
     order: 1;
 
-    // 760px is about 105 characters of 16px Pretendard, already long for
-    // prose; do not widen it. Code, tables and diagrams keep the full width.
-    // Markdown quotes render as alerts.
-    > p,
-    > ul,
-    > ol {
-      max-width: 760px;
+    // One reading column: prose, code, tables, alerts and diagrams all stop
+    // at the measure (see $measure). Wider content scrolls inside its own box
+    // (code blocks, .table_box) instead of widening the column.
+    > * {
+      max-width: $measure;
+      box-sizing: border-box;
+    }
+
+    // The browser centers a capped rule with auto side margins.
+    > hr {
+      margin-right: 0;
+      margin-left: 0;
     }
 
     // Leave room for the table of contents (see .pagination).
@@ -456,7 +467,10 @@ html {
 
     ul:not(.docs_breadcrumbs),
     ol {
-      margin: variables.$spacing_16 0 variables.$spacing_24 variables.$spacing_16;
+      // Indent with padding, not margin, so the list's right edge stays on
+      // the measure.
+      margin: variables.$spacing_16 0 variables.$spacing_24;
+      padding-left: variables.$spacing_16;
 
       li {
         position: relative;
@@ -551,7 +565,10 @@ html {
       width: 100%;
     }
 
+    // Markdown tables render inside .table_box (see the MDX components), which
+    // scrolls a table wider than the measure. A narrower one fills it.
     table {
+      width: 100%;
       overflow: hidden;
       border: 1px solid var(--gray-400);
       border-radius: 4px;
@@ -755,12 +772,10 @@ html {
       }
     }
 
+    // Fills the measure like the prose around it (Markdown quotes render as
+    // alerts). Inside .alert_box the alerts shrink to fit side by side.
     .alert {
-      width: fit-content;
-      // Same measure as the prose around it.
-      max-width: min(100%, 760px);
-      display: inline-block;
-      align-items: center;
+      display: block;
       position: relative;
       min-height: 32px;
       margin: 0;
@@ -824,6 +839,7 @@ html {
       ul,
       ol {
         margin: 0;
+        padding-left: 0;
       }
     }
 
@@ -870,6 +886,10 @@ html {
     padding-top: variables.$spacing_24;
 
     blockquote {
+      // Ends on the article's measure, not under the sidebar. The box itself
+      // keeps the full row so the flex line still breaks before it.
+      max-width: $measure;
+      box-sizing: border-box;
       margin: 0;
       padding: variables.$spacing_16 variables.$spacing_24;
       background-color: var(--gray-50);
