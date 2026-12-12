@@ -88,6 +88,14 @@ export const EXAMPLES: Example[] = [
     category: [CATEGORIES.PRESENCE],
   },
   {
+    id: 'widgets-presence',
+    title: 'Presence Widget',
+    desc: 'Who is on the page now, with live cursors and ink that fades, added to a static page with one script tag.',
+    thumbnail: 'widgets-presence.webp',
+    platform: 'web',
+    category: [CATEGORIES.PRESENCE],
+  },
+  {
     id: 'simultaneous-cursors',
     title: 'Simultaneous Cursors',
     desc: 'Live cursors and reactions through Presence, and a shared pen whose ink is saved to the Document, built with Yorkie React.',
