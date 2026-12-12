@@ -266,7 +266,7 @@ export const getStaticProps: GetStaticProps = async ({ params }) => {
                     properties: { className: 'pagination_title' },
                     children: [{ type: 'text', value: 'On this page' }],
                   },
-                  // Below 1440px the title becomes this toggle, which also names the current section.
+                  // Below 1320px the title becomes this toggle, which also names the current section.
                   {
                     type: 'element',
                     tagName: 'button',
