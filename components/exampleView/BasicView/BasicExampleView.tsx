@@ -17,7 +17,16 @@ const describeClients = (count: number) => {
  * attached to the same document. Panes sit side by side when the preview area is wide enough and stack
  * otherwise. On mobile only the first pane is shown, with a link to open the example on its own.
  */
-export function BasicExampleView({ iframeURL, userMaxCount = 4 }: { iframeURL: string; userMaxCount?: number }) {
+export function BasicExampleView({
+  iframeURL,
+  userMaxCount = 4,
+  describe = describeClients,
+}: {
+  iframeURL: string;
+  userMaxCount?: number;
+  // Replaces the line above the panes, for an example whose panes are not editors.
+  describe?: (count: number) => string;
+}) {
   const [userList, setUserList] = useState<number[]>([1, 2]);
   // Below the tablet breakpoint only the first pane is shown. A hidden iframe would still load and join the
   // document as a second client, so the other panes are rendered only once a wide viewport is confirmed.
@@ -76,7 +85,7 @@ export function BasicExampleView({ iframeURL, userMaxCount = 4 }: { iframeURL: s
       <div className="preview_bar">
         <p className="preview_note">
           <span className="preview_note_wide" aria-live="polite">
-            {describeClients(userList.length)}
+            {describe(userList.length)}
           </span>
           <span className="preview_note_narrow">
             This is one client. Open the example in another tab or on another device to watch edits sync.
