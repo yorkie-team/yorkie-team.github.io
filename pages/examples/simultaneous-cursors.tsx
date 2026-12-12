@@ -35,7 +35,8 @@ const SimultaneousExampleView: NextPage = () => {
                   Each client shares its cursor position and tool through Presence, so moving the mouse in one pane
                   moves a cursor in the other. Send heart or thumbs-up reactions, or draw with the pen: the stroke you are
                   drawing travels in Presence, and lifting the pen saves it to the Document, so the ink stays for everyone
-                  who joins later. Built with{' '}
+                  who joins later. A leaderboard of Travelers, Creators and Cleaners keeps its scores in Counters. Built
+                  with{' '}
                   <a href="https://react.dev" className="link" target="_blank" rel="noreferrer">
                     React
                   </a>{' '}

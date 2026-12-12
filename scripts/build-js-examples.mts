@@ -36,6 +36,7 @@ const STATIC_EXAMPLES = [
   'vuejs-kanban',
   'react-todomvc',
   'react-chat',
+  'react-drawing-comment',
   'react-flow',
   'vanilla-codemirror6',
   'react-tldraw',
