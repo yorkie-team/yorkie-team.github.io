@@ -96,7 +96,8 @@ Configure project settings such as auth webhooks, event webhooks, and resource l
 
 ```bash
 # Set an auth webhook URL
-$ yorkie project update my-app-prod --auth-webhook-url https://my-server.com/auth
+$ yorkie project update my-app-prod \
+  --auth-webhook-url https://my-server.com/auth
 
 # Configure event webhooks
 $ yorkie project update my-app-prod \

@@ -195,8 +195,10 @@ const binding = new YorkieProseMirrorBinding(view, doc, 'tree', {
   cursors: {
     enabled: true,
     overlayElement: document.getElementById('cursor-overlay')!,
-    wrapperElement: document.getElementById('editor-wrapper')!, // Optional, for positioning reference
-    colors: ['#FECEEA', '#FEF1D2', '#A9FDD8', '#D7F8FF', '#CEC5FA'], // Optional custom colors
+    // Optional, for positioning reference
+    wrapperElement: document.getElementById('editor-wrapper')!,
+    // Optional custom colors
+    colors: ['#FECEEA', '#FEF1D2', '#A9FDD8', '#D7F8FF', '#CEC5FA'],
   },
 });
 ```
@@ -245,7 +247,11 @@ For custom integrations, the package exports individual functions:
 #### Format Conversion
 
 ```typescript
-import { pmToYorkie, yorkieToJSON, invertMapping } from '@yorkie-js/prosemirror';
+import {
+  pmToYorkie,
+  yorkieToJSON,
+  invertMapping,
+} from '@yorkie-js/prosemirror';
 
 // The downstream functions take the inverse of the mark mapping
 // (Yorkie element name → ProseMirror mark name).
@@ -280,14 +286,27 @@ import {
 syncToYorkie(tree, oldDoc, newDoc, markMapping, onLog, 'span');
 
 // Downstream: incremental sync (preferred, preserves undo history)
-syncToPMIncremental(view, tree, schema, elementToMarkMapping, onLog, 'span');
+syncToPMIncremental(
+  view,
+  tree,
+  schema,
+  elementToMarkMapping,
+  onLog,
+  'span',
+);
 
 // Downstream: full rebuild (used on initialization and as error recovery)
 syncToPM(view, tree, schema, elementToMarkMapping, onLog, 'span');
 
 // Block-level diff between two PM docs.
-// Returns { fromPos, toPos, newNodes }, or undefined when the docs are equal.
-const newDoc = buildDocFromYorkieTree(tree, schema, elementToMarkMapping, 'span');
+// Returns { fromPos, toPos, newNodes },
+// or undefined when the docs are equal.
+const newDoc = buildDocFromYorkieTree(
+  tree,
+  schema,
+  elementToMarkMapping,
+  'span',
+);
 const diff = diffDocs(view.state.doc, newDoc);
 if (diff) {
   applyDocDiff(view, diff);

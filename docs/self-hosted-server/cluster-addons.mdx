@@ -35,13 +35,17 @@ Yorkie monitoring addons include Prometheus, Grafana, and Loki to collect metric
 Install Yorkie monitoring addon with the following command:
 
 ```bash
-$ helm install yorkie-monitoring yorkie-team/yorkie-monitoring -n monitoring --create-namespace
+$ helm install yorkie-monitoring yorkie-team/yorkie-monitoring \
+    -n monitoring \
+    --create-namespace
 ```
 
 If you are using AWS EKS, use the following command instead:
 
 ```bash
-$ helm install yorkie-monitoring yorkie-team/yorkie-monitoring -n monitoring --create-namespace \
+$ helm install yorkie-monitoring yorkie-team/yorkie-monitoring \
+    -n monitoring \
+    --create-namespace \
     --set ingress.ingressClassName=alb \
     --set ingress.hosts.enabled=true \
     --set ingress.hosts.apiHost={YOUR_API_DOMAIN_NAME} \
@@ -215,7 +219,8 @@ You will connect the Yorkie addons to ArgoCD with the ArgoCD Applications chart 
 You can get the initial admin password with the following command:
 
 ```bash
-$ kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d
+$ kubectl -n argocd get secret argocd-initial-admin-secret \
+    -o jsonpath="{.data.password}" | base64 -d
 ```
 
 It will take a few minutes for pods to be ready, so wait until all pods are ready.
@@ -313,7 +318,9 @@ You can install Yorkie analytics addon to enable analytics features. Yorkie anal
 Install Yorkie analytics addon with the following command:
 
 ```bash
-$ helm install yorkie-analytics yorkie-team/yorkie-analytics -n analytics --create-namespace
+$ helm install yorkie-analytics yorkie-team/yorkie-analytics \
+    -n analytics \
+    --create-namespace
 ```
 
 This will install `yorkie-analytics` release.
@@ -362,7 +369,8 @@ yorkie-analytics-kafka-controller-0                  1/1     Running     0      
 To access StarRocks MySQL client, you can use the following command:
 
 ```bash
-$ kubectl exec -it pod/kube-starrocks-fe-0 -n analytics -- mysql -P9030 -h127.0.0.1 -u root --prompt="StarRocks >"
+$ kubectl exec -it pod/kube-starrocks-fe-0 -n analytics -- \
+    mysql -P9030 -h127.0.0.1 -u root --prompt="StarRocks >"
 
 StarRocks > use yorkie;
 StarRocks > show routine load\G
@@ -534,7 +542,8 @@ $ helm uninstall argocd-apps -n argocd
 $ helm uninstall argo-cd -n argocd
 
 # Delete ArgoCD CRDs
-$ kubectl get crd -oname | grep --color=never 'argoproj.io' | xargs kubectl delete
+$ kubectl get crd -oname | grep --color=never 'argoproj.io' \
+    | xargs kubectl delete
 
 # (Optional) Delete ArgoCD namespace
 $ kubectl delete namespace argocd
@@ -547,7 +556,8 @@ Then, uninstall Yorkie monitoring with the following command:
 $ helm uninstall yorkie-monitoring -n monitoring
 
 # Delete monitoring CRDs
-$ kubectl get crd -oname | grep --color=never 'monitoring.coreos.com' | xargs kubectl delete
+$ kubectl get crd -oname | grep --color=never 'monitoring.coreos.com' \
+    | xargs kubectl delete
 
 # Delete monitoring service accounts
 $ kubectl delete serviceaccounts --all -n monitoring

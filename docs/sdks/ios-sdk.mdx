@@ -51,7 +51,13 @@ struct MyAuthTokenInjector: AuthTokenInjector {
     }
 }
 
-let client = Client("{{API_ADDR}}", ClientOptions(apiKey: "xxxxxxxxxxxxxxxxxxxx", authTokenInjector: MyAuthTokenInjector()))
+let client = Client(
+    "{{API_ADDR}}",
+    ClientOptions(
+        apiKey: "xxxxxxxxxxxxxxxxxxxx",
+        authTokenInjector: MyAuthTokenInjector()
+    )
+)
 ```
 
 Since v0.7.26, a refresh that fails is handled differently depending on what made the call:
@@ -144,7 +150,10 @@ let doc = Document(key: "doc-1")
 The initializer also accepts a `DocumentOptions` value for document-scope settings:
 
 ```swift
-let doc = Document(key: "doc-1", opts: DocumentOptions(disableGC: false, disablePresence: true))
+let doc = Document(
+    key: "doc-1",
+    opts: DocumentOptions(disableGC: false, disablePresence: true)
+)
 ```
 
 - `disableGC`: Disables local garbage collection for this document. This argument is required (it has no default). See [Disabling GC](#disabling-gc).
@@ -159,7 +168,10 @@ The `disablePresence` value seeds the attach-time option of the same name: when 
 With `enableDevtools: true`, the document records its events in the format the Yorkie Devtools use. `dumpDevtools(pretty:)` returns the recording as JSON `Data` (or `nil` when devtools is disabled or nothing has been recorded yet), and `exportDevtools(to:)` writes it to a file URL. `attachDevtoolsRecorder()` returns the recorder so an inspector UI can observe events live.
 
 ```swift
-let doc = Document(key: "doc-1", opts: DocumentOptions(disableGC: false, enableDevtools: true))
+let doc = Document(
+    key: "doc-1",
+    opts: DocumentOptions(disableGC: false, enableDevtools: true)
+)
 // ... attach and edit ...
 let json = doc.dumpDevtools(pretty: true)
 try doc.exportDevtools(to: fileURL)
@@ -183,7 +195,11 @@ The `attach` method accepts several options:
 - `schema` (Optional): A schema key in the form `"schema-name@version"`, passed as the fourth positional argument after `syncMode`. The server returns the schema's rules on attach, and every later `doc.update` that breaks them throws a `YorkieError` with code `.errDocumentSchemaValidationFailed`. See [Schema Validation](/docs/advanced/schema-validation).
 
 ```swift
-try await clientA.attach(doc, ["color": "blue", "cursor": ["x": 0, "y": 0]], .manual)
+try await clientA.attach(
+    doc,
+    ["color": "blue", "cursor": ["x": 0, "y": 0]],
+    .manual
+)
 ```
 
 Since v0.7.29, a Document attached again under a key this client attached before — and a restored Document that the server purged — keeps its own presence. Before, `getMyPresence()` was `nil` and the client was missing from `getPresences()` for the whole session, while other clients still saw it. The SDK puts `initialPresence` again after the attach response, as one extra presence change that adds no undo entry. It does nothing when presence is disabled, and a failure of that put is logged without failing the attach.
@@ -217,8 +233,10 @@ The initial values are partially applied. For each element in `initialRoot`:
 ```swift
 // Another client tries to attach with initialRoot option:
 try await client2.attach(doc, initialRoot: [
-    "list": [JSONValuable](),                    // this update will be discarded
-    "counter": JSONCounter(value: Int32(0))      // this update will be applied
+    // this update will be discarded
+    "list": [JSONValuable](),
+    // this update will be applied
+    "counter": JSONCounter(value: Int32(0))
 ])
 
 // final state
@@ -270,7 +288,8 @@ try await doc.update { root, presence in
 }
 // final state
 // presence = { color: 'blue', cursor: { x: 1, y: 1 } }
-// we can see that the changes made were merged and the final state of the current user's presence is as we desire
+// we can see that the changes made were merged and the final state of the
+// current user's presence is as we desire
 ```
 
 Since v0.7.25, when the server advertises support for it, the SDK sends a presence update as a patch against the presence the server already holds for this client, rather than the whole presence. This is transparent to the app: `presence.set` and the presence events behave as before.
@@ -435,14 +454,18 @@ For more information about document events, please refer to the [DocEvent](https
 ```swift
 await doc.subscribe { event, _ in
     if event.type == .snapshot {
-        // `snapshot` delivered when the entire document is updated from the server.
+        // `snapshot` delivered when the entire document is updated
+        // from the server.
     } else if event.type == .localChange {
-        // `local-change` delivered when calling document.update from the current client.
+        // `local-change` delivered when calling document.update from the
+        // current client.
     } else if let event = event as? RemoteChangeEvent {
-        // `remote-change` delivered when the document is updated from other clients.
+        // `remote-change` delivered when the document is updated
+        // from other clients.
         let changeInfo = event.value
         
-        // You can access the operations that have been applied to the document.
+        // You can access the operations that have been applied to the
+        // document.
         changeInfo.operations.forEach { op in
             // e.g.) { type: 'increase', value: 1, path: '$.counter' }
             switch (op.type) {
@@ -503,8 +526,10 @@ This feature lets you subscribe to changes for a specific part of the document a
 
 ```swift
 await doc.subscribe("$.todos") { event, doc in
-  // The callback will be called when the root.todos or its nested values change.
-  let todos = try? doc.getValueByPath("$.todos") // You can get the value by path.
+  // The callback will be called when the root.todos or its nested values
+  // change.
+  // You can get the value by path.
+  let todos = try? doc.getValueByPath("$.todos")
   // Do something...
 }
 ```
@@ -621,7 +646,10 @@ When the server keeps refusing a document's writes — an `ErrPermissionDenied` 
 // Once the app has decided the server is refusing this document's writes:
 let dropped = try await client.resync(doc, discardLocalChanges: true)
 for change in dropped {
-    print("discarded \(change.operationCount) ops (clientSeq \(change.clientSeq))")
+    print(
+        "discarded \(change.operationCount) ops "
+            + "(clientSeq \(change.clientSeq))"
+    )
 }
 ```
 
@@ -643,7 +671,10 @@ channel.subscribeTopic("chat") { event in
     print("Received: \(event.payload["message"] ?? "")")
 }
 
-try channel.broadcast(topic: "chat", payload: Payload(["message": "Hello!"]))
+try channel.broadcast(
+    topic: "chat",
+    payload: Payload(["message": "Hello!"])
+)
 ```
 
 #### Changing Synchronization Mode
@@ -677,7 +708,8 @@ try client.changeSyncMode(doc, .polling)
 
 // Synchronization turned off, and the watch stream is disconnected.
 try client.changeSyncMode(doc, .manual)
-try await client.sync(doc) // Trigger synchronization manually using the sync function.
+// Trigger synchronization manually using the sync function.
+try await client.sync(doc)
 ```
 
 To start a document in polling mode from the beginning, pass it at attach time along with an optional interval:
@@ -761,7 +793,10 @@ await doc.subscribe { event, _ in
     for change in event.value.changes {
         // change.actorID, change.clientSeq, change.lamport,
         // change.message, change.operationCount, change.hasPresenceChange
-        print("dropped \(change.operationCount) ops from \(change.actorID ?? "unknown")")
+        print(
+            "dropped \(change.operationCount) ops from "
+                + "\(change.actorID ?? "unknown")"
+        )
     }
 }
 ```
@@ -796,7 +831,11 @@ Save snapshots of your document at specific points in time, browse them, and res
 let revision = try await client.createRevision(doc, label: "v1.0")
 
 // Create a revision with a label and description
-try await client.createRevision(doc, label: "Feature complete", description: "Added user profiles")
+try await client.createRevision(
+    doc,
+    label: "Feature complete",
+    description: "Added user profiles"
+)
 ```
 
 **Listing Revisions**
@@ -806,10 +845,18 @@ try await client.createRevision(doc, label: "Feature complete", description: "Ad
 let revisions = try await client.listRevisions(doc)
 
 // With pagination
-let page = try await client.listRevisions(doc, pageSize: 20, offset: 0, isForward: false)
+let page = try await client.listRevisions(
+    doc,
+    pageSize: 20,
+    offset: 0,
+    isForward: false
+)
 
 for revision in page {
-    print("\(revision.id) \(revision.label) \(revision.description) \(revision.createdAt)")
+    print(
+        "\(revision.id) \(revision.label) "
+            + "\(revision.description) \(revision.createdAt)"
+    )
 }
 ```
 
@@ -825,7 +872,8 @@ Each `RevisionSummary` has `id`, `label`, `description`, `createdAt` (a `Date`) 
 
 ```swift
 let revision = try await client.getRevision(doc, revisionID: revisionID)
-if case .object(let root) = try YSON.parse(revision.snapshot), let title = root["title"] {
+if case .object(let root) = try YSON.parse(revision.snapshot),
+    let title = root["title"] {
     print(title)
 }
 ```
@@ -941,10 +989,14 @@ Custom CRDT types are specialized data types for applications such as text edito
 ```swift
 try await doc.update { root, _ in
     root.text = JSONText() // {"text":[]}
-    (root.text as? JSONText)?.edit(0, 0, "hello")               // {"text":[{"val":"hello"}]}
-    (root.text as? JSONText)?.edit(0, 1, "H")                   // {"text":[{"val":"H"},{"val":"ello"}]}
-    (root.text as? JSONText)?.setStyle(0, 1, ["bold": true])     // {"text":[{"attrs":{"bold":true},"val":"H"},{"val":"ello"}]}
-    (root.text as? JSONText)?.setStyle(1, 3, ["color": "red"])   // {"text":[{"attrs":{"bold":true},"val":"H"},{"attrs":{"color":"red"},"val":"el"},{"val":"lo"}]}
+    // {"text":[{"val":"hello"}]}
+    (root.text as? JSONText)?.edit(0, 0, "hello")
+    // {"text":[{"val":"H"},{"val":"ello"}]}
+    (root.text as? JSONText)?.edit(0, 1, "H")
+    // {"text":[{"attrs":{"bold":true},"val":"H"},{"val":"ello"}]}
+    (root.text as? JSONText)?.setStyle(0, 1, ["bold": true])
+    // {"text":[{"attrs":{"bold":true},"val":"H"},{"attrs":{"color":"red"},"val":"el"},{"val":"lo"}]}
+    (root.text as? JSONText)?.setStyle(1, 3, ["color": "red"])
 }
 ```
 
@@ -971,13 +1023,15 @@ Here is an example where presence is used to share text selection between users 
 - When the text selection is changed:
 
 ```swift
-let range: NSRange  // eg. selected range converted from selectedTextRange of UITextView
+// eg. selected range converted from selectedTextRange of UITextView
+let range: NSRange
 
 let fromIdx = range.location
 let toIdx = range.location + range.length
 
 try await doc.update { root, presence in
-    if let range = try? (root.content as? JSONText)?.indexRangeToPosRange((fromIdx, toIdx)) {
+    if let range = try? (root.content as? JSONText)?
+        .indexRangeToPosRange((fromIdx, toIdx)) {
         presence.set(["from": range.0, "to": range.1])
     }
 }
@@ -988,9 +1042,13 @@ try await doc.update { root, presence in
 ```swift
 await doc.subscribePresence(.others) { event, doc in
     if let event = event as? PresenceChangedEvent {
-        if let fromPos: TextPosStruct = decodePresence(event.value.presence["from"]),
-            let toPos: TextPosStruct = decodePresence(event.value.presence["to"]) {
-            if let (fromIdx, toIdx) = try? (doc.getRoot().content as? JSONText)?.posRangeToIndexRange((fromPos, toPos)) {
+        if let fromPos: TextPosStruct =
+                decodePresence(event.value.presence["from"]),
+            let toPos: TextPosStruct =
+                decodePresence(event.value.presence["to"]) {
+            if let (fromIdx, toIdx) =
+                try? (doc.getRoot().content as? JSONText)?
+                    .posRangeToIndexRange((fromPos, toPos)) {
                 // Handle the updated selection in the editor
             }
         }
@@ -999,7 +1057,10 @@ await doc.subscribePresence(.others) { event, doc in
 
 private func decodePresence<T: Decodable>(_ dictionary: Any?) -> T? {
     guard let dictionary = dictionary as? [String: Any],
-            let data = try? JSONSerialization.data(withJSONObject: dictionary, options: [])
+            let data = try? JSONSerialization.data(
+                withJSONObject: dictionary,
+                options: []
+            )
     else {
         return nil
     }
@@ -1020,7 +1081,9 @@ An example of Text Editor: [Text Editor example](https://github.com/yorkie-team/
 try await doc.update { root, _ in
     root.tree = JSONTree(initialRoot:
         JSONTreeElementNode(type: "doc", children: [
-            JSONTreeElementNode(type: "p", children: [JSONTreeTextNode(value: "hello")])
+            JSONTreeElementNode(type: "p", children: [
+                JSONTreeTextNode(value: "hello")
+            ])
         ])
     )   // <doc><p>hello</p></doc>
 }
@@ -1032,13 +1095,18 @@ Edit the tree by index inside `doc.update`. An index counts positions in the tre
 try await doc.update { root, _ in
     guard let tree = root.tree as? JSONTree else { return }
 
-    try tree.edit(1, 1, JSONTreeTextNode(value: "Hi, "))   // <doc><p>Hi, hello</p></doc>
-    try tree.edit(1, 5)                                    // <doc><p>hello</p></doc>
-    try tree.style(0, 1, ["bold": "true"])                 // <doc><p bold="true">hello</p></doc>
-    try tree.removeStyle(0, 1, ["bold"])                   // <doc><p>hello</p></doc>
+    // <doc><p>Hi, hello</p></doc>
+    try tree.edit(1, 1, JSONTreeTextNode(value: "Hi, "))
+    // <doc><p>hello</p></doc>
+    try tree.edit(1, 5)
+    // <doc><p bold="true">hello</p></doc>
+    try tree.style(0, 1, ["bold": "true"])
+    // <doc><p>hello</p></doc>
+    try tree.removeStyle(0, 1, ["bold"])
 }
 
-let xml = (doc.getRoot().tree as? JSONTree)?.toXML()       // "<doc><p>hello</p></doc>"
+// "<doc><p>hello</p></doc>"
+let xml = (doc.getRoot().tree as? JSONTree)?.toXML()
 ```
 
 The main methods are:
@@ -1061,10 +1129,14 @@ See the [Rich Text Editor example](https://github.com/yorkie-team/yorkie-ios-sdk
 
 ```swift
 try await doc.update { root, _ in
-    root.counter = JSONCounter(value: Int64(1))                 // {"counter":1}
-    (root.counter as? JSONCounter<Int64>)?.increase(value: 2)   // {"counter":3}
-    (root.counter as? JSONCounter<Int64>)?.increase(value: 3)   // {"counter":6}
-    (root.counter as? JSONCounter<Int64>)?.increase(value: -4)  // {"counter":2}
+    // {"counter":1}
+    root.counter = JSONCounter(value: Int64(1))
+    // {"counter":3}
+    (root.counter as? JSONCounter<Int64>)?.increase(value: 2)
+    // {"counter":6}
+    (root.counter as? JSONCounter<Int64>)?.increase(value: 3)
+    // {"counter":2}
+    (root.counter as? JSONCounter<Int64>)?.increase(value: -4)
 }
 ```
 
@@ -1084,7 +1156,8 @@ try await doc.update { root, _ in
     try (root.visitors as? JSONDedupCounter)?.add("user-abc")   // no-op
 }
 
-print((doc.getRoot().visitors as? JSONDedupCounter)?.value ?? 0)   // about 1 (an estimate)
+// about 1 (an estimate)
+print((doc.getRoot().visitors as? JSONDedupCounter)?.value ?? 0)
 ```
 
 ### Channel
@@ -1111,7 +1184,8 @@ By default a channel syncs in realtime, opening a watch stream so broadcast even
 let roomChannel = try Channel(key: "room-123")
 try await client.attachChannel(roomChannel)
 
-// Non-realtime: stream-less, for large viewer counts where broadcast is not needed.
+// Non-realtime: stream-less, for large viewer counts where broadcast is
+// not needed.
 let viewerChannel = try Channel(key: "viewer-room", isRealtime: false)
 try await client.attachChannel(viewerChannel)
 ```
@@ -1185,7 +1259,10 @@ channel.subscribeTopic("chat") { event in
 }
 
 // Broadcast a message to all clients in the same channel
-try channel.broadcast(topic: "chat", payload: Payload(["message": "Hello, world!"]))
+try channel.broadcast(
+    topic: "chat",
+    payload: Payload(["message": "Hello, world!"])
+)
 ```
 
 The `ChannelBroadcastEvent` object contains:
@@ -1209,14 +1286,25 @@ channel.subscribeBroadcast { event in
     print("[\(event.topic)] \(event.payload)")
 }
 
-try channel.broadcast(topic: "chat", payload: Payload(["message": "Hello!"]))
-try channel.broadcast(topic: "notification", payload: Payload(["type": "user-joined", "user": "Alice"]))
+try channel.broadcast(
+    topic: "chat",
+    payload: Payload(["message": "Hello!"])
+)
+try channel.broadcast(
+    topic: "notification",
+    payload: Payload(["type": "user-joined", "user": "Alice"])
+)
 ```
 
 You can also broadcast without a `Channel` reference by using the channel key directly on the client:
 
 ```swift
-try await client.broadcast("room-123", topic: "chat", payload: Payload(["message": "Hello!"]), options: nil)
+try await client.broadcast(
+    "room-123",
+    topic: "chat",
+    payload: Payload(["message": "Hello!"]),
+    options: nil
+)
 ```
 
 <Alert status="warning">
@@ -1324,7 +1412,8 @@ try await doc.update { root, presence in
     (root.content as? JSONText)?.edit(0, 0, "Hello")
     
     // Share cursor position
-    if let range = try? (root.content as? JSONText)?.indexRangeToPosRange((0, 5)) {
+    if let range = try? (root.content as? JSONText)?
+        .indexRangeToPosRange((0, 5)) {
         presence.set(["selection": ["from": range.0, "to": range.1]])
     }
 }

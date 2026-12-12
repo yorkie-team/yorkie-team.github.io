@@ -48,6 +48,12 @@ const components: MDXComponents = {
   Icon,
   pre: (props) => <CustomCodeBlock {...props} />,
   blockquote: (props) => <Blockquote {...props} />,
+  // A table wider than the reading measure scrolls inside its own box.
+  table: (props) => (
+    <div className="table_box">
+      <table {...props} />
+    </div>
+  ),
   img: ({ src, alt, title, width, height }) => (
     <Image src={src!} alt={alt || ''} title={title} width={width as number} height={height as number} />
   ),

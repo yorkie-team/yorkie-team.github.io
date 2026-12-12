@@ -41,7 +41,10 @@ import { YorkieProvider, DocumentProvider } from '@yorkie-js/react';
 
 function App() {
   return (
-    <YorkieProvider rpcAddr="{{API_ADDR}}" apiKey="PROJECT_API_KEY">
+    <YorkieProvider
+      rpcAddr="{{API_ADDR}}"
+      apiKey="PROJECT_API_KEY"
+    >
       <DocumentProvider docKey="my-todo" initialRoot={{ todos: [] }}>
         <TodoList />
       </DocumentProvider>
@@ -64,7 +67,9 @@ The `useDocument` hook provides access to the document's root object, presence d
 import { useDocument } from '@yorkie-js/react';
 
 function TodoList() {
-  const { root, update, loading, error } = useDocument<{ todos: string[] }>();
+  const { root, update, loading, error } = useDocument<{
+    todos: string[];
+  }>();
 
   if (loading) return <p>Loading...</p>;
   if (error) return <p>Error: {error.message}</p>;
@@ -94,7 +99,11 @@ function TodoList() {
 
   return (
     // ...
-      <button onClick={() => update((root, presence) => presence.set({color: 'red'}))}>
+      <button
+        onClick={() =>
+          update((root, presence) => presence.set({ color: 'red' }))
+        }
+      >
         Update Presence
       </button>
     // ...
@@ -156,14 +165,16 @@ If you prefer not to use `DocumentProvider`, use `useYorkieDoc`, which directly 
 ```tsx
 import { useYorkieDoc } from '@yorkie-js/react';
 
+type TodoDoc = { todos: string[] };
+
 function StandaloneTodoList() {
-  const { root, update, loading, error } = useYorkieDoc<{ todos: string[] }>(
+  const { root, update, loading, error } = useYorkieDoc<TodoDoc>(
     'PROJECT_API_KEY',
     'DOC_KEY',
     {
       rpcAddr: '{{API_ADDR}}',
       initialRoot: { todos: [] },
-    }
+    },
   );
 
   if (loading) return <p>Loading...</p>;
@@ -176,7 +187,9 @@ function StandaloneTodoList() {
           <li key={index}>{todo}</li>
         ))}
       </ul>
-      <button onClick={() => update((root) => root.todos.push('New Task'))}>Add Task</button>
+      <button onClick={() => update((root) => root.todos.push('New Task'))}>
+        Add Task
+      </button>
     </div>
   );
 }

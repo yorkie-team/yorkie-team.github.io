@@ -149,7 +149,9 @@ const app = express();
 
 const SECRET_KEY = process.env.YORKIE_SECRET_KEY;
 
-app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
+const rawJson = express.raw({ type: 'application/json' });
+
+app.post('/webhook', rawJson, (req, res) => {
   const expected =
     'sha256=' +
     crypto.createHmac('sha256', SECRET_KEY).update(req.body).digest('hex');

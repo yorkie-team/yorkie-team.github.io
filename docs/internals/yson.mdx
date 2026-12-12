@@ -82,7 +82,10 @@ Only `Int` values are supported for DedupCounter.
 The Text type is designed for rich text editing, allowing for complex formatting and attributes:
 
 ```json
-Text([{"val":"Hello","attrs":{"color":"red"}},{"val":"World","attrs":{"color":"blue"}}])
+Text([
+  {"val":"Hello","attrs":{"color":"red"}},
+  {"val":"World","attrs":{"color":"blue"}}
+])
 ```
 
 This structure allows for a list of text segments, each with its own attributes, enabling rich text editing capabilities.
@@ -109,7 +112,16 @@ This structure allows for a tree-based representation of rich text, where each n
   "bytes": BinData("AQID"), // Binary data (Base64)
   "date": Date("2025-01-02T15:04:05.058Z"), // Date and time
   "counter": Counter(Int(10)), // Counter with integer value
-  "text": Text([{"val":"Hello","attrs":{"color":"red"}},{"val":"World","attrs":{"color":"blue"}}]), // List-based Rich Text
-  "tree": Tree({"type":"p","attrs":{"align":"center"},"children":[{"type":"text","value":"Hello World"}]}) // Tree-based Rich Text
+  // List-based Rich Text
+  "text": Text([
+    {"val":"Hello","attrs":{"color":"red"}},
+    {"val":"World","attrs":{"color":"blue"}}
+  ]),
+  // Tree-based Rich Text
+  "tree": Tree({
+    "type":"p",
+    "attrs":{"align":"center"},
+    "children":[{"type":"text","value":"Hello World"}]
+  })
 }
 ```
