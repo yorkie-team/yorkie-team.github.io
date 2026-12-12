@@ -425,7 +425,7 @@ A client key identifies whoever activated a client with it, not a signed-in pers
 
 [Compaction](#post-yorkiev1adminservicecompactdocumentbyadmin) folds a document's history into one change and numbers later changes from 2 again, so a server sequence only means something together with the document's epoch. To review the changes made after some point:
 
-1. Before the work you want to review, list one change (`"page_size": 1, "view": "CHANGE_VIEW_DIGEST"`) and keep `history.epoch` and `history.lastSeq` as the anchor.
+1. Before the work you want to review, list one change (`"page_size": 1, "view": "CHANGE_VIEW_DIGEST"`) and keep `history.epoch` and `history.lastSeq` as the anchor. A revision's `serverSeq` and `epoch` (v0.7.32+) can serve as the anchor too; see [Changes Since a Revision](/docs/advanced/revisions#changes-since-a-revision).
 2. Afterwards, list forward from `previous_seq` = the anchor's `lastSeq` with `expected_epoch` = the anchor's `epoch`, and follow `nextSeq` with the same `expected_epoch` until it is absent.
 3. If the request fails with `failed_precondition` (`ErrHistoryCompacted`), the document was compacted in between and those changes can no longer be listed one by one. Housekeeping compaction skips documents that are attached, and so does `CompactDocumentByAdmin` without `force`, so keep the document attached while the work runs if you need the review to be complete.
 
