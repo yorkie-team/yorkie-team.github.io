@@ -67,13 +67,16 @@ function CopyButtonBox({ value, timeout = 1000 }: { value: string; timeout?: num
       <CopyButton value={value} timeout={timeout}>
         {({ copied, copy }) => (
           <>
-            <Button icon={<Icon type="copy" />} outline onClick={copy} title="Copy to clipboard" />
+            <Button icon={<Icon type="copy" />} outline onClick={copy} title="Copy to clipboard" aria-label="Copy to clipboard" />
             {copied && (
               <div className="toast_box shadow_l">
                 <Icon type="check" />
                 Copied
               </div>
             )}
+            <span className="blind" role="status" aria-live="polite">
+              {copied ? 'Copied' : ''}
+            </span>
           </>
         )}
       </CopyButton>
