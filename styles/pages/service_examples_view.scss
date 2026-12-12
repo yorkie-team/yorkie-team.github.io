@@ -1735,6 +1735,45 @@
   }
 }
 
+// An ungrouped example has nothing to switch to: its platform, and React for Yorkie React
+// examples, sit beside the breadcrumb as plain labels, not as a control.
+.header_example .platform_tags {
+  display: flex;
+  flex-shrink: 0;
+  gap: 12px;
+  margin-left: variables.$spacing_16;
+
+  @include mixins-lib.mobileStart() {
+    flex: 1 0 100%;
+    margin: 12px 0 0;
+  }
+
+  .platform_tag {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    @include mixins-lib.rfonts(12, 16, 500);
+    color: var(--gray-700);
+    white-space: nowrap;
+  }
+
+  // The platform and React SVGs hard-code their fills; recolor them with the label.
+  .platform_tag_icon {
+    width: 16px;
+    height: 16px;
+
+    svg {
+      width: 100%;
+      height: 100%;
+      fill: currentColor;
+
+      path {
+        fill: currentColor;
+      }
+    }
+  }
+}
+
 // Dark gray tokens invert, so a raised segment is the lighter one: the track blends into the
 // header and the current platform takes the lighter fill.
 .darkmode .header_example .platform_switcher {

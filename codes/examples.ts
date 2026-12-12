@@ -44,6 +44,12 @@ export const EXAMPLE_GROUPS: Record<ExampleGroupId, { title: string; desc: strin
 };
 export const PLATFORM_ORDER: ExamplePlatform[] = ['web', 'android', 'ios'];
 export const PLATFORM_LABELS: Record<ExamplePlatform, string> = { web: 'Web', android: 'Android', ios: 'iOS' };
+// Icon types (components/Icons) for each platform.
+export const PLATFORM_ICONS: Record<ExamplePlatform, 'browser' | 'androidLogo' | 'appleLogo'> = {
+  web: 'browser',
+  android: 'androidLogo',
+  ios: 'appleLogo',
+};
 export type Example = {
   id: string;
   title: string;
@@ -242,6 +248,11 @@ export const EXAMPLES: Example[] = [
     group: 'todomvc',
   },
 ];
+
+// Whether the example is built with Yorkie React: the React Provider category.
+export function usesYorkieReact(example: Example): boolean {
+  return example.category.includes(CATEGORIES.REACT);
+}
 
 // The variants of an example's group in platform order, or the example alone.
 export function getExampleVariants(example: Example): Example[] {

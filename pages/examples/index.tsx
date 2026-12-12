@@ -7,10 +7,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import {
   CATEGORIES,
+  PLATFORM_ICONS,
   PLATFORM_LABELS,
   listExampleCards,
+  usesYorkieReact,
   type CategoryType,
-  type ExamplePlatform,
 } from '@/codes/examples';
 
 export const CATEGORY_CONFIG = [
@@ -23,12 +24,6 @@ export const CATEGORY_CONFIG = [
   { id: CATEGORIES.ANDROID, label: 'Android', icon: 'androidLogo' },
   { id: CATEGORIES.IOS, label: 'iOS', icon: 'appleLogo' },
 ] as const;
-
-const PLATFORM_ICONS: Record<ExamplePlatform, 'browser' | 'androidLogo' | 'appleLogo'> = {
-  web: 'browser',
-  android: 'androidLogo',
-  ios: 'appleLogo',
-};
 
 const Examples: NextPage = () => {
   const [mobileFilterOpened, setMobileFilterOpened] = useState(false);
@@ -136,24 +131,29 @@ const Examples: NextPage = () => {
                   <div className="grid_card_info">
                     <strong className="title">{title}</strong>
                     <p className="desc">{desc}</p>
-                    {variants.length > 1 && (
-                      <div className="platforms">
-                        <span className="blind">Available on</span>
-                        <ul className="platforms_list">
-                          {variants.map(({ id, platform }) => (
-                            <li
-                              key={id}
-                              className={`platforms_item ${
-                                primary.platform !== 'web' && id === primary.id ? 'is_current' : ''
-                              }`}
-                            >
-                              <Icon type={PLATFORM_ICONS[platform]} />
-                              {PLATFORM_LABELS[platform]}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
+                    <div className="platforms">
+                      <span className="blind">Available on</span>
+                      <ul className="platforms_list">
+                        {variants.map(({ id, platform }) => (
+                          <li
+                            key={id}
+                            className={`platforms_item ${
+                              primary.platform !== 'web' && id === primary.id ? 'is_current' : ''
+                            }`}
+                          >
+                            <Icon type={PLATFORM_ICONS[platform]} />
+                            {PLATFORM_LABELS[platform]}
+                          </li>
+                        ))}
+                      </ul>
+                      {usesYorkieReact(primary) && (
+                        <span className="platforms_stack">
+                          <span className="blind">Built with</span>
+                          <Icon type="reactLogo" />
+                          React
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </Link>
               </li>

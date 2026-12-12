@@ -115,9 +115,13 @@
       overflow: hidden;
     }
 
-    // Platforms a grouped example runs on. Quiet metadata under the description;
-    // single-variant cards do not render it.
+    // Platforms the example runs on, then React for Yorkie React examples after a hairline.
+    // Quiet metadata under the description, on every card.
     &_card_info .platforms {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 12px;
       margin-top: variables.$spacing_8;
 
       &_list {
@@ -126,7 +130,8 @@
         gap: 4px 12px;
       }
 
-      &_item {
+      &_item,
+      &_stack {
         display: inline-flex;
         align-items: center;
         gap: 4px;
@@ -140,6 +145,16 @@
         .icon svg {
           width: 16px;
           height: 16px;
+        }
+      }
+
+      &_stack {
+        padding-left: 12px;
+        border-left: 1px solid var(--gray-300);
+
+        // The React logo hard-codes a dark fill; follow the label color instead.
+        .icon svg path {
+          fill: currentColor;
         }
       }
     }
@@ -162,7 +177,8 @@
     }
 
     // Dark gray-700 is near white; step the platform labels down so they stay quiet.
-    .grid_card_info .platforms_item {
+    .grid_card_info .platforms_item,
+    .grid_card_info .platforms_stack {
       color: var(--gray-300);
 
       &.is_current {
