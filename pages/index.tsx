@@ -10,6 +10,7 @@ import CollaboCursorSVG from '@/public/assets/icons/icon_collaborate_cursor.svg'
 import CollaboSelectionSVG from '@/public/assets/icons/icon_collaborate_selection.svg';
 import CollaboEditingSVG from '@/public/assets/icons/icon_collaborate_editing.svg';
 import { FEATURES_CODE } from '@/codes/features';
+import { HeroPresenceNote, HeroPresenceStrip, heroPresenceEnabled } from '@/components/home/HeroPresence';
 
 type FeatureType = keyof typeof FEATURES_CODE;
 // Apps the Yorkie team builds on Yorkie, each recorded with the people in it at once.
@@ -89,6 +90,8 @@ const PeerCursor = () => (
 const Home: NextPage = () => {
   const [activeFeatureCard, setActiveFeatureCard] = useState<FeatureType>('profile');
   const [activeFeatureCode, setActiveFeatureCode] = useState({ type: 'js', info: FEATURES_CODE.profile.js });
+  // People on the landing page now, 0 while unknown. The scripted peers play while the visitor is alone.
+  const [heroCount, setHeroCount] = useState(0);
 
   return (
     <Layout className="main_page">
@@ -96,15 +99,21 @@ const Home: NextPage = () => {
         <title>Yorkie · Open-source document store for real-time collaboration</title>
       </Head>
       <div className="content">
-        <section className="hero_doc">
+        <section className={classNames('hero_doc', { has_company: heroCount > 1 })}>
           <div className="hero_window">
-            <div className="hero_window_bar" aria-hidden="true">
-              <span className="hero_window_name">yorkie.dev / landing</span>
-              <span className="hero_peers">
-                <span className="hero_peer peer_b">C</span>
-                <span className="hero_peer peer_c">S</span>
-                <span className="hero_peer peer_a">H</span>
+            <div className={classNames('hero_window_bar', { has_presence: heroPresenceEnabled })}>
+              <span className="hero_window_name" aria-hidden="true">
+                yorkie.dev<span className="hero_window_path"> / landing</span>
               </span>
+              {heroPresenceEnabled ? (
+                <HeroPresenceStrip onCount={setHeroCount} />
+              ) : (
+                <span className="hero_peers" aria-hidden="true">
+                  <span className="hero_peer peer_b">C</span>
+                  <span className="hero_peer peer_c">S</span>
+                  <span className="hero_peer peer_a">H</span>
+                </span>
+              )}
             </div>
             <div className="hero_window_body">
               <h1 className="title">
@@ -159,6 +168,7 @@ const Home: NextPage = () => {
               </div>
             </div>
           </div>
+          <HeroPresenceNote count={heroCount} />
         </section>
         <section className="section">
           <h2 className="section_title">

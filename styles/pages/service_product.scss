@@ -391,6 +391,8 @@
       font-family: variables.$font-family-roboto;
       font-size: 0.8em;
       font-weight: 400;
+      // Keep each element name whole; the title wraps between them.
+      white-space: nowrap;
     }
 
     .btn_box {
@@ -400,6 +402,17 @@
 
       .btn {
         margin: 0;
+      }
+    }
+
+    // One line of links to the three live examples, under the docs button.
+    .widgets_try {
+      margin-top: variables.$spacing_16;
+      @include mixins-lib.rfonts(14, 22, 500);
+      color: var(--gray-800);
+
+      .link {
+        text-underline-offset: 3px;
       }
     }
   }

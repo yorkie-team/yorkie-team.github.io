@@ -176,6 +176,8 @@ You can add more dashboards like [Go Processes](https://grafana.com/grafana/dash
 
 You can install ArgoCD to perform continuous delivery of Yorkie cluster with GitOps.
 We use the upstream [argo/argo-cd](https://github.com/argoproj/argo-helm/tree/main/charts/argo-cd) Helm chart.
+This guide uses chart version 10.20.4, which runs Argo CD v3.6.4.
+Pass `--version` when you install or upgrade, so that the chart, the Argo CD image and the CRDs stay on the same version.
 
 First, add the Argo Helm repository:
 
@@ -187,7 +189,8 @@ $ helm repo update
 Install ArgoCD with the following command:
 
 ```bash
-$ helm install argo-cd argo/argo-cd -n argocd --create-namespace \
+$ helm install argo-cd argo/argo-cd --version 10.20.4 \
+    -n argocd --create-namespace \
     --set configs.params."server.insecure"=true \
     --set configs.params."server.rootpath"=/argocd
 ```
@@ -195,7 +198,8 @@ $ helm install argo-cd argo/argo-cd -n argocd --create-namespace \
 If you are using AWS EKS with ALB, add the ingress configuration:
 
 ```bash
-$ helm install argo-cd argo/argo-cd -n argocd --create-namespace \
+$ helm install argo-cd argo/argo-cd --version 10.20.4 \
+    -n argocd --create-namespace \
     --set configs.params."server.insecure"=true \
     --set configs.params."server.rootpath"=/argocd \
     --set server.ingress.enabled=true \
@@ -481,6 +485,9 @@ applications:
     destination:
       server: https://kubernetes.default.svc
       namespace: yorkie
+    syncPolicy:
+      syncOptions:
+        - ServerSideApply=true
 
   yorkie-monitoring:
     namespace: argocd
@@ -498,6 +505,9 @@ applications:
     destination:
       server: https://kubernetes.default.svc
       namespace: monitoring
+    syncPolicy:
+      syncOptions:
+        - ServerSideApply=true
 
   yorkie-analytics:
     namespace: argocd
@@ -509,9 +519,27 @@ applications:
     destination:
       server: https://kubernetes.default.svc
       namespace: analytics
+    syncPolicy:
+      syncOptions:
+        - RespectIgnoreDifferences=true
+    ignoreDifferences:
+      - kind: Secret
+        name: yorkie-analytics-kafka-user-passwords
+        jsonPointers:
+          - /data
+      - group: apps
+        kind: StatefulSet
+        name: yorkie-analytics-kafka-controller
+        jqPathExpressions:
+          - .spec.template.metadata.annotations."checksum/passwords-secret"
 ```
 
 Replace `your-org/your-devops-repo` with your GitOps repository that contains the Helm values files.
+
+The sync options in this file prevent two sync problems:
+
+- `yorkie-cluster` and `yorkie-monitoring` use `ServerSideApply=true`. Their charts include large CRDs, from the Percona MongoDB operator and from kube-prometheus-stack. With client-side apply, these CRDs exceed the 262144-byte annotation limit, and the sync fails. Since Argo CD 3.6, this option also makes Argo CD compute the diff on the API server.
+- `yorkie-analytics` ignores the Kafka password Secret and its checksum annotation. The Kafka chart generates a new random password each time Argo CD renders it. Without these settings, the app stays OutOfSync, and every sync changes the password and restarts Kafka.
 
 <Alert status="info">Each chart has its own version, so `targetRevision` differs per chart: `yorkie-cluster` follows the Yorkie server version, while `yorkie-monitoring` and `yorkie-analytics` are released separately. Run `helm search repo yorkie-team -l` to list the chart versions you can use.</Alert>
 
@@ -520,7 +548,8 @@ Replace `your-org/your-devops-repo` with your GitOps repository that contains th
 Install the Applications chart:
 
 ```bash
-$ helm install argocd-apps argo/argocd-apps -n argocd -f apps-values.yaml
+$ helm install argocd-apps argo/argocd-apps --version 2.0.4 \
+    -n argocd -f apps-values.yaml
 ```
 
 <Alert status="info">For more information about the argocd-apps chart, see [argocd-apps chart documentation](https://github.com/argoproj/argo-helm/tree/main/charts/argocd-apps).</Alert>

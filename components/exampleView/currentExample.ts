@@ -14,7 +14,7 @@ export type ExampleGuide = { href: string; label: string };
 // The getting-started guide that matches the SDK an example is built with.
 export function getExampleGuide(example: Example | undefined): ExampleGuide {
   if (!example) return { href: '/docs/getting-started', label: 'Read the guide' };
-  if (example.id === 'widgets-comments') return { href: '/docs/sdks/widgets', label: 'Read the Widgets guide' };
+  if (example.id.startsWith('widgets-')) return { href: '/docs/sdks/widgets', label: 'Read the Widgets guide' };
   if (example.platform === 'ios')
     return { href: '/docs/getting-started/with-ios-sdk', label: 'Read the iOS SDK guide' };
   if (example.platform === 'android')

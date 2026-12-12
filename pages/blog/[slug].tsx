@@ -19,6 +19,8 @@ import {
   OnThisPage,
   PostComments,
   commentsEnabled,
+  PostViews,
+  viewsEnabled,
 } from '@/components/blog';
 import {
   type BlogMeta,
@@ -84,8 +86,11 @@ export default function BlogPostPage({
               <h1 className="blog_post_title">{meta.title}</h1>
               <p className="blog_post_lede">{meta.description}</p>
               <p className="blog_post_byline">
-                {meta.author} · <time dateTime={meta.date}>{formatBlogDate(meta.date)}</time> ·{' '}
-                {meta.readingMinutes} min read
+                <span>
+                  {meta.author} · <time dateTime={meta.date}>{formatBlogDate(meta.date)}</time> · {meta.readingMinutes}{' '}
+                  min read
+                </span>
+                {viewsEnabled && <PostViews slug={meta.slug} />}
               </p>
             </div>
             <SpecSheet spec={meta.spec} />

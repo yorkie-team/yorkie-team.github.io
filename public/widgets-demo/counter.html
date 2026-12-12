@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Counter Widget · Yorkie Examples</title>
+    <!--
+      Host page for the live <yorkie-counter> example at /examples/widgets-counter.
+      Each pane of that page loads this file in an iframe, so every pane is a separate
+      reader of the same post: each load counts one view. The parent passes everything
+      as query params:
+
+        v    widget version (the site's JS SDK version)
+        doc  document key, one per day, computed once by the parent so all panes agree
+        rpc  Yorkie API address
+        key  public API key of the examples project (omitted for a local server)
+
+      Opened on its own, the page falls back to a daily key and the widget's defaults.
+    -->
+    <style>
+      @font-face {
+        font-family: Pretendard;
+        font-weight: 400;
+        font-display: swap;
+        src: url('/assets/fonts/Pretendard-Regular.woff') format('woff');
+      }
+      @font-face {
+        font-family: Pretendard;
+        font-weight: 600;
+        font-display: swap;
+        src: url('/assets/fonts/Pretendard-SemiBold.woff') format('woff');
+      }
+      /* The site's warm gray scale (styles/base/_color.scss). */
+      :root {
+        --paper: #fefdfb;
+        --ink: #332e2b;
+        --ink-body: #514c49;
+        --ink-quiet: #6e6966;
+        --hairline: #e2dedb;
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        --paper: #332e2b;
+        --ink: #fefdfb;
+        --ink-body: #faf8f6;
+        --ink-quiet: #c2bdba;
+        --hairline: #6e6966;
+        color-scheme: dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme]) {
+          --paper: #332e2b;
+          --ink: #fefdfb;
+          --ink-body: #faf8f6;
+          --ink-quiet: #c2bdba;
+          --hairline: #6e6966;
+          color-scheme: dark;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--paper);
+      }
+      body {
+        color: var(--ink-body);
+        font:
+          16px/1.6 Pretendard,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      ::selection {
+        background: rgba(252, 133, 57, 0.32);
+      }
+      main {
+        max-width: 68ch;
+        margin: 0 auto;
+        padding: 24px 20px 48px;
+      }
+      h1 {
+        margin: 0 0 12px;
+        color: var(--ink);
+        font-size: 24px;
+        font-weight: 600;
+        line-height: 1.3;
+        text-wrap: balance;
+      }
+      .post_meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+        margin: 0 0 24px;
+        color: var(--ink-quiet);
+        font-size: 14px;
+      }
+      .post_meta_sep {
+        color: var(--hairline);
+      }
+      @media (max-width: 440px) {
+        .post_meta_sep_counter {
+          display: none;
+        }
+      }
+      article p {
+        margin: 0 0 16px;
+      }
+      /* Demo control, not part of the post: a thin bar above it, so it shows without scrolling. */
+      .demo_reload {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 12px;
+        padding: 8px 20px;
+        border-bottom: 1px solid var(--hairline);
+        color: var(--ink-quiet);
+        font-size: 14px;
+      }
+      .demo_reload p {
+        margin: 0;
+      }
+      .demo_reload button {
+        padding: 2px 10px;
+        border: 1px solid var(--hairline);
+        border-radius: 6px;
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .demo_reload button:hover {
+        border-color: var(--ink-quiet);
+      }
+      .demo_reload button:focus-visible {
+        outline: 2px solid #fc8539;
+        outline-offset: 2px;
+      }
+      .demo_error {
+        color: var(--ink-quiet);
+        font-size: 14px;
+      }
+    </style>
+    <script>
+      // Follow the site theme when framed by it (same origin): the site toggles `.darkmode` on <html>.
+      // Opened on its own, the page follows the system preference through the media query above.
+      (function () {
+        var root = document.documentElement;
+        var host;
+        try {
+          host = window.parent !== window ? window.parent.document.documentElement : null;
+        } catch (e) {
+          host = null;
+        }
+        if (!host) return;
+        var sync = function () {
+          root.setAttribute('data-theme', host.classList.contains('darkmode') ? 'dark' : 'light');
+        };
+        sync();
+        new MutationObserver(sync).observe(host, { attributes: true, attributeFilter: ['class'] });
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="demo_reload">
+      <p>Each load counts one view.</p>
+      <button type="button" id="reload">Reload this pane</button>
+    </div>
+    <main>
+      <article>
+        <h1>What we learned from a week of shorter meetings</h1>
+        <div class="post_meta">
+          <span>Posted Mar 4</span>
+          <span class="post_meta_sep" aria-hidden="true">·</span>
+          <span>4 min read</span>
+          <span class="post_meta_sep post_meta_sep_counter" aria-hidden="true">·</span>
+          <span id="counter"></span>
+        </div>
+        <p>
+          For one week the team capped every meeting at fifteen minutes. Updates moved to a shared document the day
+          before, so the meeting itself was only for decisions and questions.
+        </p>
+        <p>
+          Most meetings ended early. The ones that ran over had no written update, which told us more than the clock
+          did.
+        </p>
+      </article>
+    </main>
+    <script>
+      (function () {
+        var params = new URLSearchParams(location.search);
+        var mount = document.getElementById('counter');
+
+        // Start each reload at the top, where the counter is.
+        if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+        document.getElementById('reload').addEventListener('click', function () {
+          location.reload();
+        });
+
+        // Only an exact release version reaches the script URL, never a path or a range.
+        var version = params.get('v') || '';
+        if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(version)) {
+          mount.outerHTML =
+            '<span class="demo_error">This demo needs a widget version. Open it from the Yorkie examples page.</span>';
+          return;
+        }
+
+        // Same rule as the widget: 4-120 characters from a-z A-Z 0-9 - . _ ~
+        var doc = params.get('doc') || '';
+        if (!/^[a-zA-Z0-9\-._~]{4,120}$/.test(doc)) {
+          doc = 'widgets-counter-' + new Date().toISOString().substring(0, 10).replace(/-/g, '');
+        }
+
+        var el = document.createElement('yorkie-counter');
+        el.setAttribute('document-key', doc);
+        el.setAttribute('theme', 'auto');
+
+        var key = params.get('key') || '';
+        if (/^[A-Za-z0-9]+$/.test(key)) el.setAttribute('api-key', key);
+
+        var rpc = params.get('rpc') || '';
+        try {
+          var url = new URL(rpc);
+          if (url.protocol === 'https:' || url.protocol === 'http:') el.setAttribute('rpc-addr', url.origin);
+        } catch (e) {
+          // Leave rpc-addr unset: the widget defaults to https://api.yorkie.dev.
+        }
+
+        mount.replaceWith(el);
+
+        var script = document.createElement('script');
+        script.type = 'module';
+        script.src = 'https://cdn.jsdelivr.net/npm/@yorkie-js/widgets@' + version + '/dist/yorkie-js-widgets.js';
+        document.head.appendChild(script);
+      })();
+    </script>
+  </body>
+</html>

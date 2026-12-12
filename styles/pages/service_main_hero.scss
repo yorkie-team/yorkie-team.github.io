@@ -50,6 +50,18 @@
     font-family: variables.$font-family-roboto;
     @include mixins-lib.rfonts(12, 16, 400);
     color: var(--gray-700);
+    white-space: nowrap;
+  }
+
+  // On a phone the live strip needs the bar's width, so the window name drops its path.
+  .has_presence {
+    gap: variables.$spacing_16;
+
+    .hero_window_path {
+      @include mixins-lib.mobileStart() {
+        display: none;
+      }
+    }
   }
 
   .hero_peers {
@@ -82,6 +94,60 @@
     &.peer_c {
       background-color: var(--peer-c);
       animation-delay: 2s;
+    }
+  }
+
+  // The live <yorkie-presence> strip that replaces the scripted avatars when the widgets are on. Its board takes
+  // the site's ink like the blog's widgets: gray-900 on the light theme, a raised paper step on the dark one.
+  .hero_presence {
+    --yorkie-board-bg: var(--gray-900);
+    --yorkie-board-live: var(--orange-0);
+    --yorkie-focus: var(--gray-900);
+    --yorkie-ui-font: #{variables.$font-family-common};
+    --yorkie-mono-font: #{variables.$font-family-roboto};
+    --yorkie-radius: 4px;
+    // Visitors' cursors and ink pass under the sticky header, not over it.
+    --yorkie-overlay-z-index: #{variables.$z_header - 1};
+
+    font-size: 14px;
+
+    @include mixins-lib.mobileStart() {
+      font-size: 13px;
+    }
+  }
+
+  // Once someone else is here, the scripted peers step aside for the real cursors, and come back when the
+  // visitor is alone again. Their entrances animate opacity, so the fade uses a filter that nothing else touches.
+  .hero_peer,
+  .peer_selection,
+  .peer_cursor,
+  .peer_caret {
+    transition: filter 0.8s ease-out 0.3s;
+  }
+
+  &.has_company {
+    .hero_peer,
+    .peer_selection,
+    .peer_cursor,
+    .peer_caret {
+      filter: opacity(0);
+      transition: filter 0.4s ease-out;
+    }
+  }
+
+  // One quiet line under the window that says what the cursors are and how to see a live one.
+  .hero_presence_note {
+    max-width: 1288px;
+    margin: variables.$spacing_16 auto 0;
+    padding: 0 variables.$spacing_24;
+    box-sizing: border-box;
+    color: var(--gray-700);
+    @include mixins-lib.rfonts(14, 22, 400);
+    text-wrap: pretty;
+
+    @include mixins-lib.mobileStart() {
+      margin-top: 12px;
+      padding: 0 variables.$spacing_16;
     }
   }
 
@@ -379,7 +445,18 @@
     .peer_tag {
       animation: none !important;
     }
+
+    .hero_peer,
+    .peer_selection,
+    .peer_cursor,
+    .peer_caret {
+      transition: none !important;
+    }
   }
+}
+
+.darkmode .main_page .hero_doc .hero_presence {
+  --yorkie-board-bg: var(--gray-50);
 }
 
 // On the dark theme the peers use the light steps of their hues, with dark name tags.
