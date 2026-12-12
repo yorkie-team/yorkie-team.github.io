@@ -7,44 +7,166 @@
 .product_page {
   $sec: '.section';
 
-  .top_banner {
-    padding-top: 108px;
-    padding-bottom: 110px;
-
-    @include mixins-lib.tabletStart() {
-      padding-top: 24px;
-      padding-bottom: 32px;
+  .product_header {
+    .page_header_actions .btn {
+      margin: 0;
     }
 
-    &_inner {
-      overflow: hidden;
-      position: relative;
-    }
+    // Sized to sit beside the primary button, as the landing hero's docs button does.
+    &_docs {
+      height: 52px;
+      padding: 0 20px;
+      border-color: var(--gray-400);
+      border-radius: 8px;
+      background-color: var(--gray-000);
+      color: var(--gray-800);
+      @include mixins-lib.rfonts(20, 28, 600);
 
-    .title_group {
-      position: relative;
-      z-index: 1;
-      padding-top: 50px;
+      &:hover {
+        background-color: var(--gray-100);
+      }
 
-      @include mixins-lib.tabletStart() {
-        padding-top: 0;
+      .icon {
+        width: 24px;
+        height: 24px;
       }
     }
 
-    .img_box {
-      position: absolute;
-      top: 50%;
-      right: -130px;
-      width: 748px;
-      height: 380px;
-      margin-top: -168px;
+    // On a phone the two buttons share one row and the quiet link sits below.
+    @include mixins-lib.mobileStart() {
+      .page_header_actions .btn {
+        flex: 1 1 0;
+        justify-content: center;
+        height: 48px;
+        padding: 0 variables.$spacing_8;
+        @include mixins-lib.rfonts(16, 24, 600);
+        white-space: nowrap;
 
-      @include mixins-lib.tabletStart() {
-        position: static;
-        width: auto;
-        height: auto;
-        margin-top: 0;
+        // Too narrow for two labels side by side: stack them.
+        @include mixins-lib.mobileXS() {
+          flex-basis: 100%;
+        }
+
+        .icon {
+          width: 20px;
+          height: 20px;
+        }
       }
+
+      .page_header_link {
+        flex-basis: 100%;
+      }
+    }
+  }
+
+  // The header's table of contents: one hairline-separated row per part of the page.
+  .product_toc {
+    border-top: 1px solid var(--gray-400);
+
+    // On a phone the rows become a two-column jump list of terms, so the
+    // page's first section stays near the fold.
+    @include mixins-lib.mobileStart() {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: variables.$spacing_16;
+    }
+
+    &_row {
+      position: relative;
+      display: grid;
+      grid-template-columns: 124px minmax(0, 1fr);
+      gap: variables.$spacing_16;
+      align-items: baseline;
+      padding: 12px variables.$spacing_8;
+      border-bottom: 1px solid var(--gray-300);
+      transition: background-color 0.2s;
+
+      &:hover {
+        background-color: var(--gray-100);
+      }
+
+      &:has(a:focus-visible) {
+        outline: 2px solid var(--orange-0);
+        outline-offset: -2px;
+      }
+
+      @include mixins-lib.mobileStart() {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    &_term {
+      display: flex;
+      align-items: center;
+      gap: variables.$spacing_8;
+      color: var(--gray-900);
+      @include mixins-lib.rfonts(14, 22, 600);
+
+      // Underlined at rest so the rows read as links on touch screens too.
+      a {
+        color: inherit;
+        outline: none;
+        text-decoration: underline;
+        text-decoration-color: var(--gray-400);
+        text-underline-offset: 4px;
+        transition: text-decoration-color 0.15s ease-out;
+
+        // Stretch the link over the whole row so the row is the target.
+        &::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+        }
+      }
+    }
+
+    &_desc {
+      color: var(--gray-700);
+      @include mixins-lib.rfonts(14, 22, 400);
+
+      // Same step as the header lede: dark 700 sits too close to the terms.
+      .darkmode & {
+        color: var(--gray-300);
+      }
+
+      @include mixins-lib.mobileStart() {
+        display: none;
+      }
+    }
+
+    &_peers {
+      display: inline-flex;
+
+      .peer {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        box-shadow: 0 0 0 2px var(--gray-000);
+
+        & + .peer {
+          margin-left: -2px;
+        }
+      }
+
+      .peer_blue {
+        background-color: var(--blue-0);
+      }
+
+      .peer_purple {
+        background-color: var(--purple-0);
+      }
+
+      .peer_green {
+        background-color: var(--green-0);
+      }
+    }
+
+    .product_toc_row:hover a {
+      text-decoration-color: var(--orange-0);
+    }
+
+    .product_toc_row:hover .peer {
+      box-shadow: 0 0 0 2px var(--gray-100);
     }
   }
 
@@ -56,14 +178,15 @@
     min-width: 0;
     max-width: 1120px;
     margin: 0 auto;
-    padding: 240px 40px;
+    padding: 120px 40px 240px;
     box-sizing: border-box;
 
     @include mixins-lib.tabletStart() {
-      padding: 120px 32px;
+      padding: 72px 32px 120px;
     }
 
     @include mixins-lib.mobileStart() {
+      padding-top: 48px;
       padding-left: 16px;
       padding-right: 16px;
     }
@@ -447,41 +570,6 @@
   .prism-code {
     .token {
       white-space: pre-wrap;
-    }
-  }
-}
-
-.darkmode {
-  .product_page {
-    .top_banner {
-      .img_box * {
-        &[fill='#FEFDFB'] {
-          fill: var(--gray-000);
-        }
-
-        &[fill='#FAF8F6'] {
-          fill: var(--gray-50);
-        }
-
-        &[fill='#EFECEB'],
-        &[fill='#E2DEDB'],
-        &[fill='#F5F3F1'] {
-          fill: var(--gray-100);
-        }
-
-        &[stroke='#EFECEB'] {
-          stroke: var(--gray-50);
-        }
-
-        &[stroke='#E2DEDB'],
-        &[stroke='#514C49'] {
-          stroke: var(--gray-100);
-        }
-
-        &[fill='black'] {
-          fill: var(--gray-900);
-        }
-      }
     }
   }
 }
