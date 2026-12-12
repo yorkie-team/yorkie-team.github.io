@@ -6,7 +6,13 @@ import type { NextPage } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { CATEGORIES, EXAMPLES, type CategoryType } from '@/codes/examples';
+import {
+  CATEGORIES,
+  PLATFORM_LABELS,
+  listExampleCards,
+  type CategoryType,
+  type ExamplePlatform,
+} from '@/codes/examples';
 
 export const CATEGORY_CONFIG = [
   { id: CATEGORIES.ALL, label: 'All examples', icon: 'diamond' },
@@ -19,15 +25,18 @@ export const CATEGORY_CONFIG = [
   { id: CATEGORIES.IOS, label: 'iOS', icon: 'appleLogo' },
 ] as const;
 
+const PLATFORM_ICONS: Record<ExamplePlatform, 'browser' | 'androidLogo' | 'appleLogo'> = {
+  web: 'browser',
+  android: 'androidLogo',
+  ios: 'appleLogo',
+};
+
 const Examples: NextPage = () => {
   const [mobileFilterOpened, setMobileFilterOpened] = useState(false);
   const router = useRouter();
   const currentCategory = (router.query.category as CategoryType) || CATEGORIES.ALL;
 
-  const filteredExamples =
-    currentCategory === CATEGORIES.ALL
-      ? EXAMPLES
-      : EXAMPLES.filter((example) => example.category.includes(currentCategory));
+  const cards = listExampleCards(currentCategory);
 
   const handleCategoryChange = (category: string) => {
     router.push(
@@ -130,15 +139,33 @@ const Examples: NextPage = () => {
             </Popover>
           </div>
           <ul className="grid_list">
-            {filteredExamples.map(({ id, title, desc, thumbnail }) => (
-              <li key={id} className="grid_item">
-                <Link href={`/examples/${id}`} className="grid_card">
+            {cards.map(({ key, title, desc, primary, variants }) => (
+              <li key={key} className="grid_item">
+                <Link href={`/examples/${primary.id}`} className="grid_card">
                   <div className="grid_thumbnail">
-                    <ExampleThumbnailImage fileName={thumbnail} alt={`${title} example screenshot`} />
+                    <ExampleThumbnailImage fileName={primary.thumbnail} alt={`${title} example screenshot`} />
                   </div>
                   <div className="grid_card_info">
                     <strong className="title">{title}</strong>
                     <p className="desc">{desc}</p>
+                    {variants.length > 1 && (
+                      <div className="platforms">
+                        <span className="blind">Available on</span>
+                        <ul className="platforms_list">
+                          {variants.map(({ id, platform }) => (
+                            <li
+                              key={id}
+                              className={`platforms_item ${
+                                primary.platform !== 'web' && id === primary.id ? 'is_current' : ''
+                              }`}
+                            >
+                              <Icon type={PLATFORM_ICONS[platform]} />
+                              {PLATFORM_LABELS[platform]}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                   </div>
                 </Link>
               </li>

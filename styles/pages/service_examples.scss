@@ -116,6 +116,10 @@
     }
 
     &_item {
+      // Stretch each card to its row so a grouped card's platform row does not
+      // leave its neighbor shorter.
+      display: flex;
+      flex-direction: column;
       max-width: 336px;
 
       @include mixins-lib.tabletStart() {
@@ -132,7 +136,37 @@
     }
 
     &_card {
+      flex: 1 1 auto;
       overflow: hidden;
+    }
+
+    // Platforms a grouped example runs on. Quiet metadata under the description;
+    // single-variant cards do not render it.
+    &_card_info .platforms {
+      margin-top: variables.$spacing_8;
+
+      &_list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+      }
+
+      &_item {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--gray-700);
+        @include mixins-lib.rfonts(12, 16, 500);
+
+        &.is_current {
+          color: var(--gray-900);
+        }
+
+        .icon svg {
+          width: 16px;
+          height: 16px;
+        }
+      }
     }
   }
 }
@@ -149,6 +183,15 @@
 
       &[fill='#332E2B'] {
         fill: var(--gray-50);
+      }
+    }
+
+    // Dark gray-700 is near white; step the platform labels down so they stay quiet.
+    .grid_card_info .platforms_item {
+      color: var(--gray-300);
+
+      &.is_current {
+        color: var(--gray-900);
       }
     }
   }

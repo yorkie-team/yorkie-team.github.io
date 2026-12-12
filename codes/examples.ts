@@ -21,6 +21,29 @@ export type ThumbnailLayout = {
 };
 // Web thumbnails are named `<sdk-example-dir>.jpg`: `npm run fetch:examples` copies each
 // `examples/<dir>/thumbnail.jpg` from yorkie-js-sdk to `public/assets/images/examples/<dir>.jpg`.
+export type ExampleGroupId = 'todomvc' | 'scheduler' | 'simultaneous-cursors' | 'rich-text-editor';
+// Title and description of a group's card. They name what every variant shares;
+// each variant keeps its own title and description on its detail page.
+export const EXAMPLE_GROUPS: Record<ExampleGroupId, { title: string; desc: string }> = {
+  todomvc: {
+    title: 'TodoMVC',
+    desc: 'A real-time collaborative TodoMVC, built with Yorkie React on the web and with the Android and iOS SDKs.',
+  },
+  scheduler: {
+    title: 'Scheduler',
+    desc: 'A real-time collaborative scheduler, built with Next.js on the web and with the Android and iOS SDKs.',
+  },
+  'simultaneous-cursors': {
+    title: 'Simultaneous Cursors',
+    desc: 'Live cursors and shared drawing through Presence. The web version adds reactions and a saved pen.',
+  },
+  'rich-text-editor': {
+    title: 'Rich Text Editor',
+    desc: 'A real-time collaborative rich text editor, built with Quill on the web and with the Android and iOS SDKs.',
+  },
+};
+export const PLATFORM_ORDER: ExamplePlatform[] = ['web', 'android', 'ios'];
+export const PLATFORM_LABELS: Record<ExamplePlatform, string> = { web: 'Web', android: 'Android', ios: 'iOS' };
 export type Example = {
   id: string;
   title: string;
@@ -29,6 +52,9 @@ export type Example = {
   platform: ExamplePlatform;
   thumbnailLayout?: ThumbnailLayout;
   category: CategoryType[];
+  // Examples that show the same app on several platforms share a group id.
+  // The examples page shows one card per group; detail pages link the variants.
+  group?: ExampleGroupId;
 };
 export const EXAMPLES: Example[] = [
   {
@@ -54,6 +80,7 @@ export const EXAMPLES: Example[] = [
     thumbnail: 'simultaneous-cursors.jpg',
     platform: 'web',
     category: [CATEGORIES.PRESENCE, CATEGORIES.REACT],
+    group: 'simultaneous-cursors',
   },
   {
     id: 'simultaneous-cursors-android',
@@ -63,6 +90,7 @@ export const EXAMPLES: Example[] = [
     platform: 'android',
     thumbnailLayout: { orientation: 'landscape' },
     category: [CATEGORIES.PRESENCE, CATEGORIES.ANDROID],
+    group: 'simultaneous-cursors',
   },
   {
     id: 'kanban',
@@ -88,6 +116,7 @@ export const EXAMPLES: Example[] = [
     thumbnail: 'react-todomvc.jpg',
     platform: 'web',
     category: [CATEGORIES.PRODUCTIVITY, CATEGORIES.REACT],
+    group: 'todomvc',
   },
   {
     id: 'todomvc-android',
@@ -96,6 +125,7 @@ export const EXAMPLES: Example[] = [
     thumbnail: 'android-todomvc.webp',
     platform: 'android',
     category: [CATEGORIES.PRODUCTIVITY, CATEGORIES.ANDROID],
+    group: 'todomvc',
   },
   {
     id: 'todolist',
@@ -144,6 +174,7 @@ export const EXAMPLES: Example[] = [
     thumbnail: 'vanilla-quill.jpg',
     platform: 'web',
     category: [CATEGORIES.EDITOR],
+    group: 'rich-text-editor',
   },
   {
     id: 'rich-text-editor-android',
@@ -152,6 +183,7 @@ export const EXAMPLES: Example[] = [
     thumbnail: 'android-rich-text-editor.webp',
     platform: 'android',
     category: [CATEGORIES.EDITOR, CATEGORIES.ANDROID],
+    group: 'rich-text-editor',
   },
   {
     id: 'calendar',
@@ -161,6 +193,7 @@ export const EXAMPLES: Example[] = [
     platform: 'web',
     thumbnailLayout: { position: 'left top' },
     category: [CATEGORIES.PRODUCTIVITY],
+    group: 'scheduler',
   },
   {
     id: 'scheduler-android',
@@ -169,6 +202,7 @@ export const EXAMPLES: Example[] = [
     thumbnail: 'android-scheduler.webp',
     platform: 'android',
     category: [CATEGORIES.PRODUCTIVITY, CATEGORIES.ANDROID],
+    group: 'scheduler',
   },
   {
     id: 'scheduler-ios',
@@ -177,6 +211,7 @@ export const EXAMPLES: Example[] = [
     thumbnail: 'ios-scheduler.webp',
     platform: 'ios',
     category: [CATEGORIES.PRODUCTIVITY, CATEGORIES.IOS],
+    group: 'scheduler',
   },
   {
     id: 'rich-text-editor-ios',
@@ -185,6 +220,7 @@ export const EXAMPLES: Example[] = [
     thumbnail: 'ios-rich-text-editor.webp',
     platform: 'ios',
     category: [CATEGORIES.EDITOR, CATEGORIES.IOS],
+    group: 'rich-text-editor',
   },
   {
     id: 'simultaneous-cursors-ios',
@@ -194,6 +230,7 @@ export const EXAMPLES: Example[] = [
     platform: 'ios',
     thumbnailLayout: { orientation: 'landscape' },
     category: [CATEGORIES.PRESENCE, CATEGORIES.IOS],
+    group: 'simultaneous-cursors',
   },
   {
     id: 'todomvc-ios',
@@ -202,5 +239,51 @@ export const EXAMPLES: Example[] = [
     thumbnail: 'ios-todomvc.webp',
     platform: 'ios',
     category: [CATEGORIES.PRODUCTIVITY, CATEGORIES.IOS],
+    group: 'todomvc',
   },
 ];
+
+// The variants of an example's group in platform order, or the example alone.
+export function getExampleVariants(example: Example): Example[] {
+  if (!example.group) return [example];
+  return EXAMPLES.filter((e) => e.group === example.group).sort(
+    (a, b) => PLATFORM_ORDER.indexOf(a.platform) - PLATFORM_ORDER.indexOf(b.platform),
+  );
+}
+
+// One card on the examples page. `primary` is the variant the card shows and
+// links to: the first variant in platform order that matches the category.
+export type ExampleCard = {
+  key: string;
+  title: string;
+  desc: string;
+  primary: Example;
+  variants: Example[];
+};
+
+export function listExampleCards(category: CategoryType): ExampleCard[] {
+  const matches = (e: Example) => category === CATEGORIES.ALL || e.category.includes(category);
+  const cards: ExampleCard[] = [];
+  const seen = new Set<string>();
+  for (const example of EXAMPLES) {
+    if (!matches(example)) continue;
+    if (!example.group) {
+      cards.push({ key: example.id, title: example.title, desc: example.desc, primary: example, variants: [example] });
+      continue;
+    }
+    if (seen.has(example.group)) continue;
+    seen.add(example.group);
+    const variants = getExampleVariants(example);
+    const primary = variants.find(matches) ?? example;
+    const showsAll = primary.platform === 'web';
+    const { title, desc } = EXAMPLE_GROUPS[example.group];
+    cards.push({
+      key: example.group,
+      title: showsAll ? title : primary.title,
+      desc: showsAll ? desc : primary.desc,
+      primary,
+      variants,
+    });
+  }
+  return cards;
+}
