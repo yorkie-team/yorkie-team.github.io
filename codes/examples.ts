@@ -35,7 +35,7 @@ export const EXAMPLE_GROUPS: Record<ExampleGroupId, { title: string; desc: strin
   },
   'simultaneous-cursors': {
     title: 'Simultaneous Cursors',
-    desc: 'Live cursors and shared drawing through Presence. The web version adds reactions and a saved pen.',
+    desc: 'Live cursors and drawing through Presence. The web version adds reactions, saved ink and a leaderboard.',
   },
   'rich-text-editor': {
     title: 'Rich Text Editor',
@@ -82,7 +82,7 @@ export const EXAMPLES: Example[] = [
   {
     id: 'simultaneous-cursors',
     title: 'Simultaneous Cursors',
-    desc: 'Live cursors and reactions through Presence, and a shared pen whose ink is saved to the Document, built with Yorkie React.',
+    desc: 'Live cursors and reactions through Presence, a shared pen whose ink is saved to the Document, and a leaderboard kept in Counters, built with Yorkie React.',
     thumbnail: 'simultaneous-cursors.jpg',
     platform: 'web',
     category: [CATEGORIES.PRESENCE, CATEGORIES.REACT],
@@ -116,6 +116,14 @@ export const EXAMPLES: Example[] = [
     category: [CATEGORIES.PRESENCE, CATEGORIES.REACT],
   },
   {
+    id: 'drawing-comment',
+    title: 'Drawing Comment',
+    desc: 'Pin comments to a sketch. Others open the marker to replay the drawing, reply and resolve.',
+    thumbnail: 'react-drawing-comment.jpg',
+    platform: 'web',
+    category: [CATEGORIES.CANVAS_TOOL, CATEGORIES.PRESENCE, CATEGORIES.REACT],
+  },
+  {
     id: 'todomvc',
     title: 'TodoMVC',
     desc: 'This is an example of real-time collaborative TodoMVC using Yorkie React.',
@@ -144,7 +152,7 @@ export const EXAMPLES: Example[] = [
   {
     id: 'react-flow',
     title: 'React Flow',
-    desc: 'This is an example of real-time collaborative React Flow using Yorkie React.',
+    desc: 'Real-time collaborative React Flow using Yorkie React. Nodes others select show in their color.',
     thumbnail: 'react-flow.jpg',
     platform: 'web',
     category: [CATEGORIES.CANVAS_TOOL, CATEGORIES.REACT],
@@ -168,7 +176,7 @@ export const EXAMPLES: Example[] = [
   {
     id: 'prosemirror',
     title: 'ProseMirror',
-    desc: 'This is a real-time collaborative version of the ProseMirror editor. It uses the Tree, a custom CRDT type from Yorkie.',
+    desc: 'Collaborative ProseMirror on the Tree, a Yorkie CRDT type. Avatars show who is in which paragraph.',
     thumbnail: 'vanilla-prosemirror.jpg',
     platform: 'web',
     category: [CATEGORIES.EDITOR],

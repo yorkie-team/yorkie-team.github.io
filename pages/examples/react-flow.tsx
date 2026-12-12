@@ -35,6 +35,8 @@ const ReactFlowExampleView: NextPage = () => {
                   <a href="https://reactflow.dev" className="link" target="_blank" rel="noreferrer">
                     React Flow.
                   </a>{' '}
+                  Selection is shared through Presence, so nodes another user has selected get a dashed outline in their
+                  color.
                 </Sidebar.GuideDescription>
                 <ProjectCodes files={FILE_INFO} activeFile="/src/App.tsx" ignoreFiles={COMMON_IGNORE_FILES} />
               </Sidebar.TabsPanel>

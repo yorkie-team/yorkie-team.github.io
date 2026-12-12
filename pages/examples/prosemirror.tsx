@@ -40,7 +40,7 @@ const ProsemirrorExampleView: NextPage = () => {
                     Tree
                   </a>
                   , a custom CRDT type from Yorkie with the{' '}
-                  <code>@yorkie-js/prosemirror</code> binding.
+                  <code>@yorkie-js/prosemirror</code> binding. Avatars in the margin show who is in which paragraph.
                 </Sidebar.GuideDescription>
                 <ProjectCodes files={FILE_INFO} activeFile="/src/main.ts" ignoreFiles={COMMON_IGNORE_FILES} />
               </Sidebar.TabsPanel>
