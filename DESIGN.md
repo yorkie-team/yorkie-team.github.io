@@ -283,8 +283,15 @@ and cursors only. Borders are 1px solid.
 ### Shared Document Hero
 
 - The landing hero is an app window (16px radius, 1px `gray-400` border, a
-  56px title bar with three peer avatars) whose body is a dotted document
-  holding the headline, pitch, and actions.
+  56px title bar) whose body is a dotted document holding the headline,
+  pitch, and actions. With the widgets key set, the title bar carries a live
+  `<yorkie-presence>` strip on the blog's board colors, and real visitors'
+  cursors and fading ink move over the document body; without it, the bar
+  shows three peer avatars.
+- The scripted peers below play while the visitor is alone and fade out once
+  someone else is on the page, returning when the visitor is alone again. A
+  one-line caption under the window says which is showing: a replay, or how
+  many people are here now.
 - Three scripted collaborators arrive once, in sequence: one drags a dashed
   selection across the orange word, one leaves a text caret at the end of the
   headline, and one points at the primary button. Each has a name tag in its
