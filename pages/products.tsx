@@ -9,11 +9,13 @@ import { ArchitectureDiagram, DashboardShowcase } from '@/components/illustratio
 import { DOCUMENT_CODE, PRESENCE_CODE, CHANNEL_CODE } from '@/codes/document';
 
 // The install snippet from the Widgets docs, pinned to the SDK version the site builds with.
+// One script defines both elements.
 const WIDGETS_CODE = `<script
   type="module"
   src="https://cdn.jsdelivr.net/npm/@yorkie-js/widgets@${process.env.NEXT_PUBLIC_YORKIE_JS_VERSION}/dist/yorkie-js-widgets.js"
 ></script>
 
+<yorkie-counter api-key="YOUR_PUBLIC_API_KEY"></yorkie-counter>
 <yorkie-comments api-key="YOUR_PUBLIC_API_KEY"></yorkie-comments>`;
 
 // What this page covers, in page order. Each description restates its section's own copy.
@@ -329,12 +331,13 @@ const Products: NextPage = () => {
             <div className="widgets_text">
               <strong className="sub_title" id="yorkie-comments">
                 <a href="#yorkie-comments">
-                  <code>&lt;yorkie-comments&gt;</code>
+                  <code>&lt;yorkie-comments&gt;</code> and <code>&lt;yorkie-counter&gt;</code>
                 </a>
               </strong>
               <p className="sub_desc">
-                The first widget is a live comment thread with reactions and a count of the people reading the page now.
-                Visitors comment without signing up. It runs under every post on the{' '}
+                A live comment thread with reactions and a count of the people reading the page now, and a page-view
+                counter small enough for a post&apos;s meta line or footer. Visitors comment without signing up. Both
+                run on every post of the{' '}
                 <Link href="/blog" className="link">
                   Yorkie blog
                 </Link>
@@ -356,7 +359,10 @@ const Products: NextPage = () => {
                   Read the Widgets docs
                 </Button>
                 <Button as="link" href="/examples/widgets-comments" outline icon={<Icon type="bulb" />}>
-                  Try the example
+                  Try comments
+                </Button>
+                <Button as="link" href="/examples/widgets-counter" outline icon={<Icon type="bulb" />}>
+                  Try the counter
                 </Button>
               </Button.Box>
             </div>

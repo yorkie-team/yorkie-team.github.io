@@ -391,6 +391,8 @@
       font-family: variables.$font-family-roboto;
       font-size: 0.8em;
       font-weight: 400;
+      // Keep each element name whole; the title wraps between them.
+      white-space: nowrap;
     }
 
     .btn_box {
