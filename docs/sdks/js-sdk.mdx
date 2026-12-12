@@ -1018,6 +1018,7 @@ Each revision summary includes:
 - `description`: Optional description of the revision
 - `createdAt`: Timestamp when the revision was created
 - `snapshot`: The document content in YSON format. It may be empty in list results; use `getRevision()` to read it.
+- `serverSeq` and `epoch` (v0.7.32+): The document's server sequence and compaction epoch when the revision was taken, as `bigint`. Use them to [list the changes made since the revision](/docs/advanced/revisions#changes-since-a-revision). Both are `0n` for revisions created before v0.7.32.
 
 **Getting Revision Details**
 
