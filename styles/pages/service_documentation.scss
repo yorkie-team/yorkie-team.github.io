@@ -517,6 +517,11 @@ html {
     }
 
     .heading {
+      // A TOC entry focuses its heading; the heading itself is not a control.
+      &[tabindex='-1']:focus {
+        outline: none;
+      }
+
       a {
         border: 0;
         color: var(--gray-800);
@@ -853,6 +858,7 @@ html {
 
   .edit_this_page {
     flex: 0 0 100%;
+    // Last in the DOM as well; this keeps it after the sidebar (order 2).
     order: 3;
     margin-top: variables.$spacing_48;
     padding-top: variables.$spacing_24;

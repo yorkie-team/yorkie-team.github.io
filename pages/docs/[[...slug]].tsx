@@ -152,33 +152,56 @@ export default function DocsPage({
     if (current) current.textContent = activeItem?.querySelector(':scope > a')?.textContent ?? '';
   }, [activeId, updateHeadingPositions]);
 
-  // Below 1440px the table of contents is a dropdown. A link, Escape or a
-  // click elsewhere closes it, and so does moving to another page.
+  // Below 1320px the table of contents is a dropdown. A link, Escape, a
+  // click elsewhere or focus leaving it closes it, and so does moving to
+  // another page. A chosen entry moves focus to its heading.
   useEffect(() => {
     setTOCOpen(false);
     const panel = document.querySelector('.pagination');
     const toggle = panel?.querySelector<HTMLButtonElement>('.pagination_toggle');
     if (!panel || !toggle) return;
 
+    const focusHeading = (link: HTMLAnchorElement) => {
+      // next/link renders the entries as `/docs/...#id`.
+      if (!link.hash || link.pathname !== window.location.pathname) return;
+      const heading = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+      if (!heading) return;
+      // Wait for the hash scroll, then focus without scrolling again.
+      setTimeout(() => {
+        if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+        heading.focus({ preventScroll: true });
+      });
+    };
+
     const onClick = (event: MouseEvent) => {
       const target = event.target as Element;
       if (toggle.contains(target)) {
         setTOCOpen((open) => !open);
-      } else if (!panel.contains(target) || target.closest('a')) {
-        setTOCOpen(false);
+        return;
       }
+      const link = target.closest('a');
+      if (!panel.contains(target) || link) setTOCOpen(false);
+      if (link && panel.contains(link)) focusHeading(link);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || !panel.hasAttribute('data-open')) return;
       setTOCOpen(false);
       toggle.focus();
     };
+    // Close when focus moves elsewhere on the page, so the open list never
+    // covers the focused element.
+    const onFocusOut = (event: Event) => {
+      const next = (event as FocusEvent).relatedTarget;
+      if (next instanceof Node && !panel.contains(next)) setTOCOpen(false);
+    };
 
     document.addEventListener('click', onClick);
     document.addEventListener('keydown', onKeyDown);
+    panel.addEventListener('focusout', onFocusOut);
     return () => {
       document.removeEventListener('click', onClick);
       document.removeEventListener('keydown', onKeyDown);
+      panel.removeEventListener('focusout', onFocusOut);
     };
   }, [source]);
 
@@ -197,8 +220,8 @@ export default function DocsPage({
       <div className="content">
         <Navigator navList={navList} />
         <section className="section">
-          <EditThisPage />
           <MDXRemote {...source} components={components} />
+          <EditThisPage />
         </section>
       </div>
     </Layout>
