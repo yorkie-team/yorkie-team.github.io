@@ -1,0 +1,124 @@
+@use '../base/mixins-lib';
+@use '../base/variables';
+
+// The header of a section or index page (`components/PageHeader.tsx`).
+// Pages add their own aside and link styles under their page class.
+.page_header {
+  border-bottom: 1px solid var(--gray-400);
+
+  &_inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: variables.$spacing_64;
+    align-items: center;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: variables.$spacing_96 variables.$spacing_40 variables.$spacing_72;
+    box-sizing: border-box;
+
+    &.has_aside {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+
+    // An index page has no aside: a tighter header so its catalog shows in
+    // the first viewport, with a wider lede that runs two lines.
+    &:not(.has_aside) {
+      @include mixins-lib.pcStart() {
+        padding-top: variables.$spacing_56;
+        padding-bottom: variables.$spacing_40;
+
+        .page_header_lede {
+          max-width: 72ch;
+        }
+
+        .page_header_actions {
+          margin-top: variables.$spacing_24;
+        }
+      }
+    }
+
+    @include mixins-lib.tabletStart() {
+      gap: variables.$spacing_40;
+      padding: variables.$spacing_64 variables.$spacing_32 variables.$spacing_48;
+
+      &.has_aside {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @include mixins-lib.mobileStart() {
+      gap: variables.$spacing_32;
+      padding: variables.$spacing_40 variables.$spacing_16 variables.$spacing_32;
+    }
+  }
+
+  &_title {
+    color: var(--gray-900);
+    @include mixins-lib.rfonts(56, 64, 600);
+    text-wrap: balance;
+
+    @include mixins-lib.tabletStart() {
+      @include mixins-lib.rfonts(38, 46);
+    }
+
+    @include mixins-lib.mobileStart() {
+      @include mixins-lib.rfonts(30, 38);
+    }
+  }
+
+  &_lede {
+    max-width: 60ch;
+    margin-top: variables.$spacing_24;
+    color: var(--gray-700);
+    @include mixins-lib.rfonts(16, 24, 400);
+    text-wrap: pretty;
+
+    @include mixins-lib.mobileStart() {
+      margin-top: variables.$spacing_16;
+    }
+
+    // The dark scale crowds 700 to 900 near white, so the lede steps down to
+    // 300 (about 5:1 on the dark page) to stay below the title.
+    .darkmode & {
+      color: var(--gray-300);
+    }
+  }
+
+  &_actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: variables.$spacing_16 variables.$spacing_24;
+    margin-top: variables.$spacing_32;
+
+    @include mixins-lib.mobileStart() {
+      margin-top: variables.$spacing_24;
+    }
+  }
+
+  // A quiet text link among the actions, for paths that are not the primary
+  // one (docs, source, self-hosting).
+  &_link {
+    color: var(--gray-800);
+    @include mixins-lib.rfonts(16, 24, 500);
+    text-decoration: underline;
+    text-decoration-color: var(--gray-500);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    transition:
+      color 0.15s ease-out,
+      text-decoration-color 0.15s ease-out;
+
+    &:hover {
+      color: var(--gray-900);
+      text-decoration-color: var(--orange-0);
+      text-decoration-thickness: 2px;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--orange-0);
+      outline-offset: 4px;
+      border-radius: 2px;
+    }
+  }
+}
