@@ -456,7 +456,7 @@ $ yorkie document ls default --forward
 
 #### Listing a Document's Changes
 
-List who changed a document using `changes` (v0.7.32+). It prints one row per change without its operations, and can filter by client key or actor ID. See [`ListChanges`](/docs/tools/admin-api#post-yorkiev1adminservicelistchanges) for what each field means.
+List who changed a document using `changes` (v0.7.32+). It prints one row per change without its operations, leaving out presence-only changes, and can filter by client key or actor ID. See [`ListChanges`](/docs/tools/admin-api#post-yorkiev1adminservicelistchanges) for what each field means.
 
 ```
 Usage:
@@ -480,7 +480,7 @@ $ yorkie document changes test-project test-document --client-key agent-summariz
 epoch: 3, last seq: 130, next seq: 0
 ```
 
-Page with `--previous-seq` set to the printed next seq, and pass the same `--epoch` so that the command fails if the document is compacted between pages.
+Page with `--previous-seq` set to the printed next seq, and pass the same `--epoch` so that the command fails if the document is compacted between pages. A next seq of `0` means there are no more pages; passing `0` would start over from the first or latest change.
 
 #### Creating a Document
 

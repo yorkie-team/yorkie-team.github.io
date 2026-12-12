@@ -372,7 +372,7 @@ Parameters:
 - `expected_epoch` (v0.7.32+): Fail with `ErrHistoryCompacted` if the document has been compacted since this epoch. See [Anchors and compaction](#anchors-and-compaction).
 - `view` (v0.7.32+): `CHANGE_VIEW_FULL` (the default) returns full changes; `CHANGE_VIEW_DIGEST` returns digests without operations.
 
-A request that sets `actor_ids`, `client_keys`, `expected_epoch` or the digest view is paged by a limit and returns `nextSeq`: `page_size` defaults to `100` and is capped at `1000`. Any other request is answered as before.
+A request that sets `actor_ids`, `client_keys`, `expected_epoch` or the digest view is paged by a limit and returns `nextSeq`: `page_size` defaults to `100` and is capped at `1000`. It also leaves out presence-only changes (changes that only update presence), in both views, so it can return fewer records than a request answered as before. Any other request is answered as before.
 
 ```bash
 curl '{{API_ADDR}}/yorkie.v1.AdminService/ListChanges' \
@@ -414,7 +414,7 @@ curl '{{API_ADDR}}/yorkie.v1.AdminService/ListChanges' \
       "operationCounts": { "edit": 3 }
     }
   ],
-  "history": { "epoch": "3", "lastSeq": "130" },
+  "history": { "epoch": "3", "lastSeq": "130", "compactedAt": "2026-12-01T03:00:00Z" },
   "nextSeq": "121"
 }
 ```
