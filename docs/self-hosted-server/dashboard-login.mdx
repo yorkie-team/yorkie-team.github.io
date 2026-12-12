@@ -178,14 +178,16 @@ claims := jwt.MapClaims{
 	"exp":                now.Add(30 * time.Second).Unix(),
 	"jti":                uuid.NewString(),
 }
-assertion, err := jwt.NewWithClaims(jwt.SigningMethodES256, claims).SignedString(privateKey)
+token := jwt.NewWithClaims(jwt.SigningMethodES256, claims)
+assertion, err := token.SignedString(privateKey)
 if err != nil {
 	http.Error(w, "failed to sign", http.StatusInternalServerError)
 	return
 }
 
 w.Header().Set("Referrer-Policy", "no-referrer")
-fmt.Fprintf(w, `<form method="post" action="%s"><input type="hidden" name="assertion" value="%s"></form>
+fmt.Fprintf(w, `<form method="post" action="%s">`+
+	`<input type="hidden" name="assertion" value="%s"></form>
 <script>document.forms[0].submit()</script>`,
 	html.EscapeString("https://api.example.com/auth/external/corp/callback"),
 	html.EscapeString(assertion))

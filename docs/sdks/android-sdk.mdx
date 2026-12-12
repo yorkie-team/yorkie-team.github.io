@@ -103,7 +103,11 @@ When `true`, the initial presence is not pushed and presence updates from `docum
 
 ```kotlin
 scope.launch {
-    client.attachDocument(document, disableGC = true, disablePresence = true).await()
+    client.attachDocument(
+        document,
+        disableGC = true,
+        disablePresence = true,
+    ).await()
 }
 ```
 
@@ -138,15 +142,24 @@ The SDK does not recover from it for you: detaching the stale attachment could r
 
 ```kotlin
 scope.launch {
-    client.attachDocument(document, initialPresence = presence).await().onFailure { error ->
-        if (error is YorkieException && error.code == YorkieException.Code.ErrDocumentAlreadyAttached) {
-            // The server still holds the earlier attachment of this client. Use a new client.
+    client.attachDocument(
+        document,
+        initialPresence = presence,
+    ).await().onFailure { error ->
+        if (error is YorkieException &&
+            error.code == YorkieException.Code.ErrDocumentAlreadyAttached
+        ) {
+            // The server still holds the earlier attachment of this client.
+            // Use a new client.
             val newClient = Client(
                 host = "{{API_ADDR}}",
                 options = Client.Options(apiKey = "your-api-key"),
             )
             newClient.activateAsync().await()
-            newClient.attachDocument(Document(documentKey), initialPresence = presence).await()
+            newClient.attachDocument(
+                Document(documentKey),
+                initialPresence = presence,
+            ).await()
         }
     }
 }
@@ -234,11 +247,15 @@ Other clients attached to the document receive the message as a `Document.Event.
 
 ```kotlin
 scope.launch {
-    document.events.filterIsInstance<Document.Event.Broadcast>().collect { event ->
-        if (event.topic == "cursor-moved") {
-            println("${event.actorID} moved the cursor: ${event.payload}")
+    document.events
+        .filterIsInstance<Document.Event.Broadcast>()
+        .collect { event ->
+            if (event.topic == "cursor-moved") {
+                println(
+                    "${event.actorID} moved the cursor: ${event.payload}",
+                )
+            }
         }
-    }
 }
 ```
 
@@ -262,7 +279,11 @@ Save snapshots of an attached document on the server, browse them, and restore o
 ```kotlin
 scope.launch {
     // Create a revision; description is optional (default: "")
-    val revision = client.createRevision(document, "v1.0", "Before the redesign").await()
+    val revision = client.createRevision(
+        document,
+        "v1.0",
+        "Before the redesign",
+    ).await()
 
     // List revisions, newest first by default
     val revisions = client.listRevisions(
@@ -312,7 +333,8 @@ scope.launch {
 
 // Make sure the request completes while the app is shutting down
 scope.launch {
-    client.deactivateAsync(Client.DeactivateOptions(keepalive = true)).await()
+    client.deactivateAsync(Client.DeactivateOptions(keepalive = true))
+        .await()
 }
 ```
 
@@ -365,7 +387,11 @@ val client = Client(
     options = Client.Options(
         apiKey = "xxxxxxxxxxxxxxxxxxxx",
         fetchAuthToken = { shouldRefresh ->
-            if (shouldRefresh) authRepository.refreshToken() else authRepository.currentToken()
+            if (shouldRefresh) {
+                authRepository.refreshToken()
+            } else {
+                authRepository.currentToken()
+            }
         },
     ),
 )
@@ -384,7 +410,8 @@ Since v0.7.26, an `ErrUnauthenticated` in the sync loop no longer deactivates th
 ```kotlin
 scope.launch {
     client.attachDocument(document).await().onFailure { error ->
-        // Since v0.7.26, `error` is what fetchAuthToken threw, not a ConnectException around it.
+        // Since v0.7.26, `error` is what fetchAuthToken threw,
+        // not a ConnectException around it.
         if (error is TokenExpiredException) {
             showSignIn()
         }
@@ -468,7 +495,10 @@ val document = Document("my-document")
 There is no `enableDevtools` option on Android.
 
 ```kotlin
-val document = Document("my-doc", Document.Options(disableGC = true, maxUndoDepth = 100))
+val document = Document(
+    "my-doc",
+    Document.Options(disableGC = true, maxUndoDepth = 100),
+)
 ```
 
 #### Attaching a Document
@@ -615,7 +645,8 @@ Subscribe to changes for a specific path in the document. Only events affecting 
 ```kotlin
 scope.launch {
     document.events("$.todos").collect { event ->
-        // Events will be delivered when the root.todos or its nested values change
+        // Events will be delivered when the root.todos
+        // or its nested values change
         val todos = document.getValueByPath("$.todos")
         // Handle the change
     }
@@ -636,9 +667,11 @@ Since v0.7.25, a push the server refuses with `ErrDocumentSizeExceedsLimit` or `
 scope.launch {
     document.events.collect { event ->
         if (event is Document.Event.WriteRejected) {
-            // event.code: YorkieException.Code.ErrDocumentSizeExceedsLimit or ErrChangeTooLarge
+            // event.code: YorkieException.Code.ErrDocumentSizeExceedsLimit
+            //   or ErrChangeTooLarge
             // event.reason: the server's message
-            // event.method: Document.Event.AuthError.AuthErrorMethod.PushPull
+            // event.method:
+            //   Document.Event.AuthError.AuthErrorMethod.PushPull
         }
     }
 }
@@ -746,7 +779,8 @@ scope.launch {
     document.events.collect { event ->
         if (event is Document.Event.LocalChangesDropped) {
             event.changes.forEach { change ->
-                // change.id, change.message, change.operationCount, change.hasPresenceChange
+                // change.id, change.message, change.operationCount,
+                // change.hasPresenceChange
                 println("dropped ${change.operationCount} ops (${event.reason})")
             }
         }
@@ -779,7 +813,8 @@ client.changeSyncMode(document, Client.SyncMode.RealtimePushOnly)
 // Synchronization turned off, but the watch stream remains active
 client.changeSyncMode(document, Client.SyncMode.RealtimeSyncOff)
 
-// Sync loop runs without a watch stream, pushing/pulling on a fixed interval
+// Sync loop runs without a watch stream,
+// pushing/pulling on a fixed interval
 client.changeSyncMode(document, Client.SyncMode.Polling)
 
 // Synchronization turned off, and the watch stream is disconnected
@@ -847,10 +882,12 @@ scope.launch {
         root.getAs<JsonText>("content").edit(0, 5, "")
     }.await()
 
-    // Cancels only this client's deletion; the other client's deletion keeps "Hello" removed.
+    // Cancels only this client's deletion;
+    // the other client's deletion keeps "Hello" removed.
     document.history.undoAsync().await()
 
-    // Until every replica has seen this undo, the deleted piece is held and still counts as garbage.
+    // Until every replica has seen this undo, the deleted piece is held
+    // and still counts as garbage.
     val docSize = document.getDocSize()
     println("garbage: ${docSize.gc.data + docSize.gc.meta} bytes")
 }
@@ -877,7 +914,8 @@ scope.launch {
         root.getAs<JsonObject>("user")["age"] = 30
         root.getAs<JsonObject>("user").setNewObject("address")
 
-        val address = root.getAs<JsonObject>("user").getAs<JsonObject>("address")
+        val address = root.getAs<JsonObject>("user")
+            .getAs<JsonObject>("address")
         address["city"] = "Seoul"
         address["country"] = "South Korea"
     }.await()
@@ -993,7 +1031,8 @@ scope.launch {
         // Remove by id instead of by index
         items.remove(first.id)
 
-        // Read an element as a specific type, or null if it has another type
+        // Read an element as a specific type,
+        // or null if it has another type
         val nested = items.getAs<JsonObject>(0)
     }.await()
 }
@@ -1107,26 +1146,32 @@ For sharing text cursor positions between users, convert index positions to CRDT
 // Convert index range to position range (for presence)
 document.updateAsync { root, presence ->
     val text = root.getAs<JsonText>("content")
-    val posRange = text.edit(from, to, content)?.let { text.indexRangeToPosRange(it) }
+    val posRange = text.edit(from, to, content)
+        ?.let { text.indexRangeToPosRange(it) }
     posRange?.let {
         presence.put(mapOf("selection" to gson.toJson(posRange)))
     }
 }
 
 // Convert position range back to index range
-document.events.filterIsInstance<Document.Event.PresenceChanged.Others>().collect { event ->
-    if (event is Document.Event.PresenceChanged.Others.PresenceChanged) {
-        val (actorID, presence) = event.changed
-        val selectionJson = presence["selection"] as? String
-        selectionJson?.let {
-            val posRange = gson.fromJson(it, TextPosStructRange::class.java)
-            val indexRange = document.getRoot()
-                .getAs<JsonText>("content")
-                .posRangeToIndexRange(posRange)
-            // Update editor selection UI
+document.events
+    .filterIsInstance<Document.Event.PresenceChanged.Others>()
+    .collect { event ->
+        if (
+            event is Document.Event.PresenceChanged.Others.PresenceChanged
+        ) {
+            val (actorID, presence) = event.changed
+            val selectionJson = presence["selection"] as? String
+            selectionJson?.let {
+                val posRange =
+                    gson.fromJson(it, TextPosStructRange::class.java)
+                val indexRange = document.getRoot()
+                    .getAs<JsonText>("content")
+                    .posRangeToIndexRange(posRange)
+                // Update editor selection UI
+            }
         }
     }
-}
 ```
 
 #### JsonCounter
@@ -1199,7 +1244,8 @@ scope.launch {
     }.await()
 }
 
-val visitors = document.getRoot().getAs<JsonDedupCounter>("uniqueVisitors").value  // 2
+val visitors = document.getRoot()
+    .getAs<JsonDedupCounter>("uniqueVisitors").value // 2
 ```
 
 #### JsonTree
@@ -1243,9 +1289,13 @@ scope.launch {
                 }
                 element("a") {
                     text { "Click here" }
-                    // attr { } sets a single attribute; use attrs { } for several
+                    // attr { } sets a single attribute;
+                    // use attrs { } for several
                     attrs {
-                        mapOf("href" to "https://example.com", "target" to "_blank")
+                        mapOf(
+                            "href" to "https://example.com",
+                            "target" to "_blank",
+                        )
                     }
                 }
             }
@@ -1305,7 +1355,8 @@ scope.launch {
         // Insert text at offset 0 of the first paragraph's text
         tree.editByPath(listOf(0, 0), listOf(0, 0), text { "Hi " })
 
-        // Split the first paragraph at offset 2 of its text into two paragraphs
+        // Split the first paragraph at offset 2 of its text
+        // into two paragraphs
         tree.splitByPath(listOf(0, 2))
 
         // Merge the second paragraph into the one before it
@@ -1670,9 +1721,12 @@ val count = channel.getSessionCount()
 scope.launch {
     channel.eventStream.collect { event ->
         when (event) {
-            is ChannelEvent.Initialized -> println("Initial session count: ${event.sessionCount}")
-            is ChannelEvent.Changed -> println("Session count changed: ${event.sessionCount}")
-            is ChannelEvent.SyncError -> println("Channel refresh failed: ${event.cause}")
+            is ChannelEvent.Initialized ->
+                println("Initial session count: ${event.sessionCount}")
+            is ChannelEvent.Changed ->
+                println("Session count changed: ${event.sessionCount}")
+            is ChannelEvent.SyncError ->
+                println("Channel refresh failed: ${event.cause}")
             else -> {}
         }
     }
@@ -1714,7 +1768,9 @@ scope.launch {
 scope.launch {
     channel.eventStream.collect { event ->
         if (event is ChannelEvent.Broadcast) {
-            println("${event.actorID} sent on ${event.topic}: ${event.payload}")
+            println(
+                "${event.actorID} sent on ${event.topic}: ${event.payload}",
+            )
         }
     }
 }

@@ -150,7 +150,8 @@ yorkie-mongodb:
       volumeSpec:
         persistentVolumeClaim:
           storageClassName: gp2
-  # Helm replaces lists as a whole, so list every shard with all of its fields.
+  # Helm replaces lists as a whole,
+  # so list every shard with all of its fields.
   replsets:
     - name: rs0
       size: 1
@@ -191,7 +192,8 @@ yorkie-mongodb:
 Install Yorkie cluster with the following command:
 
 ```bash
-$ helm install yorkie-cluster yorkie-team/yorkie-cluster --namespace yorkie \
+$ helm install yorkie-cluster yorkie-team/yorkie-cluster \
+    --namespace yorkie \
     -f eks-values.yaml \
     --set ingress.ingressClassName=alb \
     --set ingress.hosts.enabled=true \
@@ -205,8 +207,10 @@ $ helm install yorkie-cluster yorkie-team/yorkie-cluster --namespace yorkie \
     --set mongodb.credentials.clusterAdmin.password="$MONGO_CLUSTER_ADMIN_PASSWORD"
 
 # For example, for domain name `yorkie.dev` and certificate ARN 
-# `arn:aws:acm:ap-northeast-2:123412341234:certificate/12341234-1234-1234-1234-123412341234`, run the following command:
-$ helm install yorkie-cluster yorkie-team/yorkie-cluster --namespace yorkie \
+# `arn:aws:acm:ap-northeast-2:123412341234:certificate/12341234-1234-1234-1234-123412341234`,
+# run the following command:
+$ helm install yorkie-cluster yorkie-team/yorkie-cluster \
+    --namespace yorkie \
     -f eks-values.yaml \
     --set ingress.ingressClassName=alb \
     --set ingress.hosts.enabled=true \

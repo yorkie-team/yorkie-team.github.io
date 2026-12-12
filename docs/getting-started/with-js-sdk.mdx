@@ -76,7 +76,8 @@ The document is initially an empty object. You can create or update key-value pr
 doc.update((root) => {
   root.todos = [];           // {"todos":[]}
   root.todos.push('todo-1'); // {"todos":["todo-1"]}
-  root.obj = {               // {"todos":["todo-1"], "obj":{"name":"yorkie","age":14}}
+  // {"todos":["todo-1"], "obj":{"name":"yorkie","age":14}}
+  root.obj = {
     name: 'yorkie',
     age: 14,
   };
@@ -123,7 +124,8 @@ You can also subscribe to user presence using `doc.subscribe('presence')`. Use `
 ```js
 doc.subscribe('presence', (event) => {
   // get all users connected to the Document.
-  const users = doc.getPresences(); // [ {clientID: string, presence: {key: value}}, ... ]
+  // [ {clientID: string, presence: {key: value}}, ... ]
+  const users = doc.getPresences();
   console.log(`There are currently ${users.length} users online`);
 });
 ```

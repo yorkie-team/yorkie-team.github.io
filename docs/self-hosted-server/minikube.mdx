@@ -145,7 +145,8 @@ Now you have added yorkie-team Helm chart repository in your local repository an
 Install Yorkie cluster with the following command:
 
 ```bash
-$ helm install yorkie-cluster yorkie-team/yorkie-cluster --namespace yorkie \
+$ helm install yorkie-cluster yorkie-team/yorkie-cluster \
+    --namespace yorkie \
     --set yorkie.args.secretKey="$YORKIE_SECRET_KEY" \
     --set yorkie.args.clusterSecret="$YORKIE_CLUSTER_SECRET" \
     --set mongodb.credentials.databaseAdmin.password="$MONGO_DB_ADMIN_PASSWORD" \
@@ -272,7 +273,8 @@ $ cd examples/vanilla-quill
 $ vi .env
 
 VITE_YORKIE_API_ADDR=http://<minikube-ip>
-# If you are using macOS, you should set VITE_YORKIE_API_ADDR to localhost instead of minikube-ip.
+# If you are using macOS, you should set VITE_YORKIE_API_ADDR to localhost
+# instead of minikube-ip.
 # VITE_YORKIE_API_ADDR=http://localhost
 VITE_YORKIE_API_KEY=<your-project-public-key>
 ```
