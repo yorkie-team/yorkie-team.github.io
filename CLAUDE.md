@@ -20,6 +20,27 @@ Always run before submitting:
 npm run lint && npm run build
 ```
 
+## Before → After Screenshots
+
+A PR that changes what a visitor sees (UI, CSS, layout, components, or content whose layout changes) carries Before → After
+pairs in its body. Pure text edits to docs or posts do not need them. Script: `scripts/capture-before-after.mjs`
+(`shoot` → `compose` → `publish`; options in its header).
+
+- Shoot "before" on `main` before editing, "after" on the branch, against a running dev server.
+- One pair per affected page or component. `shoot` takes desktop 1440×900 and phone 393×659 by default.
+- Publish to `assets/pr-<n>`, never the PR branch. Keep that branch after merge; the PR body links to it.
+
+```sh
+npx playwright install chromium   # once; or set PLAYWRIGHT_CHROMIUM_PATH to a Chromium executable
+node scripts/capture-before-after.mjs shoot --base http://localhost:3000 --path /docs --out before/docs.png
+# --full-page for long pages, --selector '<css>' for one element, --viewport desktop|phone for one size
+node scripts/capture-before-after.mjs shoot --base http://localhost:3000 --path /docs --out after/docs.png
+node scripts/capture-before-after.mjs compose --out pr-assets --pair "Docs index|before/docs.png|after/docs.png"
+node scripts/capture-before-after.mjs publish --pr <n> --dir pr-assets   # prints Markdown for the PR body
+```
+
+Keep `before/`, `after/` and `pr-assets/` outside the repo or uncommitted.
+
 ## MDX Conventions
 
 Docs live in `docs/` as MDX files. Frontmatter fields:
