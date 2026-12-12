@@ -3,10 +3,9 @@ import type { NextPage } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
 import classNames from 'classnames';
-import { Button, Icon, Layout, CodeBlock, CodeBlockHeader, Image } from '@/components';
+import { Button, Icon, Layout, CodeBlock, CodeBlockHeader, Image, PageHeader } from '@/components';
 import { StateSharingDetailMotion, FlexibleDocumentMotion, PresenceMotion, ChannelMotion } from '@/components/motions';
 import { ArchitectureDiagram, DashboardShowcase } from '@/components/illustrations';
-import ProductBannerSVG from '@/public/assets/images/banner/img_product_banner.svg';
 import { DOCUMENT_CODE, PRESENCE_CODE, CHANNEL_CODE } from '@/codes/document';
 
 // The install snippet from the Widgets docs, pinned to the SDK version the site builds with.
@@ -17,6 +16,16 @@ const WIDGETS_CODE = `<script
 
 <yorkie-comments api-key="YOUR_PUBLIC_API_KEY"></yorkie-comments>`;
 
+// What this page covers, in page order. Each description restates its section's own copy.
+const PRODUCT_TOC: Array<{ term: string; href: string; desc: string; peers?: boolean }> = [
+  { term: 'Document', href: '#flexible-database', desc: 'JSON-like data for complex app models' },
+  { term: 'Presence', href: '#collaboration-awareness', desc: 'The status of users editing a document', peers: true },
+  { term: 'Channel', href: '#channel', desc: 'Lightweight messages, not persisted' },
+  { term: 'Widgets', href: '#widgets', desc: 'Live features for static pages' },
+  { term: 'Dashboard', href: '#dashboard', desc: 'Browse and monitor project documents' },
+  { term: 'Self-hosted server', href: '#self-hosted-server', desc: 'Run the open-source server yourself' },
+];
+
 const Products: NextPage = () => {
   const [documentType, setDocumentType] = useState<keyof typeof DOCUMENT_CODE>('common');
   const [presenceType, setPresenceType] = useState<keyof typeof PRESENCE_CODE>('update');
@@ -26,35 +35,50 @@ const Products: NextPage = () => {
       <Head>
         <title>Products · Yorkie</title>
       </Head>
-      <div className="top_banner">
-        <div className="top_banner_inner">
-          <div className="title_group">
-            <h1 className="title">
-              Ship faster,
-              <br />
-              Stay in control
-            </h1>
-            <p className="desc">
-              Yorkie provides synchronization primitives: a JSON-like Document, <br className="br_pc" />
-              Presence, and Channel. Dashboard lets you manage the documents <br className="br_pc" />
-              stored in each project.
-            </p>
-            <Button.Box>
-              <Button
-                as="a"
-                href={`${process.env.NEXT_PUBLIC_DASHBOARD_PATH}`}
-                className="orange_0 btn_start"
-                icon={<Icon type="star" />}
-              >
-                Start for free
-              </Button>
-            </Button.Box>
-          </div>
-          <div className="img_box">
-            <ProductBannerSVG />
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        className="product_header"
+        title="The building blocks of a collaborative app"
+        lede="Sync a JSON-like Document, share Presence, and broadcast over Channels from the JavaScript, React, Android, and iOS SDKs. Run it on Yorkie Cloud and manage it in the Dashboard, or host the open-source server yourself."
+        actions={
+          <>
+            <Button
+              as="a"
+              href={`${process.env.NEXT_PUBLIC_DASHBOARD_PATH}`}
+              className="orange_0 btn_start"
+              icon={<Icon type="star" />}
+            >
+              Start for free
+            </Button>
+            <Button as="link" href="/docs" outline className="product_header_docs" icon={<Icon type="book" />}>
+              Read the docs
+            </Button>
+            <Link href="/docs/self-hosted-server" className="page_header_link">
+              Self-host the server
+            </Link>
+          </>
+        }
+        aside={
+          <nav aria-label="On this page">
+            <dl className="product_toc">
+              {PRODUCT_TOC.map(({ term, href, desc, peers }) => (
+                <div className="product_toc_row" key={href}>
+                  <dt className="product_toc_term">
+                    <a href={href}>{term}</a>
+                    {peers && (
+                      <span className="product_toc_peers" aria-hidden="true">
+                        <span className="peer peer_blue" />
+                        <span className="peer peer_purple" />
+                        <span className="peer peer_green" />
+                      </span>
+                    )}
+                  </dt>
+                  <dd className="product_toc_desc">{desc}</dd>
+                </div>
+              ))}
+            </dl>
+          </nav>
+        }
+      />
       <div className="content">
         <section className="section">
           <div className="section_title_wrap">
