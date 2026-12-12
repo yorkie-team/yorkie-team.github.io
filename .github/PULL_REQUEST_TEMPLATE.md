@@ -16,3 +16,4 @@ Fixes #
 ### Checklist
 - [ ] Added relevant tests or not required
 - [ ] Didn't break anything
+- [ ] Visual changes: Before → After pairs (desktop and phone) in this description, or not required (see `scripts/capture-before-after.mjs`)

@@ -10,6 +10,19 @@
     }
   }
 
+  // Keep code out from under the copy button: always below desktop (no
+  // layout shift), and on desktop when CodeBlock flags a long top line.
+  &.has_gutter .codeblock {
+    padding-top: variables.$spacing_48;
+  }
+
+  @include mixins-lib.tabletStart() {
+    .codeblock,
+    &.is_bash .codeblock {
+      padding-top: variables.$spacing_48;
+    }
+  }
+
   .btn_area {
     position: absolute;
     right: variables.$spacing_8;

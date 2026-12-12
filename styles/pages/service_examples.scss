@@ -5,45 +5,20 @@
 @use '../base/variables';
 
 .examples_page {
-  .top_banner {
-    padding-top: 54px;
-    padding-bottom: 100px;
-
-    @include mixins-lib.tabletStart() {
-      padding-top: 50px;
-      padding-bottom: variables.$spacing_32;
-    }
-
-    .img_box {
-      @include mixins-lib.tabletStart() {
-        width: 250px;
-        height: 298px;
-      }
-    }
-  }
-
-  .title_group {
-    padding-top: 70px;
-
-    @include mixins-lib.tabletStart() {
-      padding-top: 19px;
-    }
-  }
-
   .content {
     max-width: 1120px;
     margin: 0 auto;
-    padding: 120px variables.$spacing_40 240px;
+    padding: variables.$spacing_48 variables.$spacing_40 240px;
     box-sizing: border-box;
 
     @include mixins-lib.tabletStart() {
       width: 100%;
       max-width: none;
-      padding: 80px variables.$spacing_32 160px;
+      padding: variables.$spacing_40 variables.$spacing_32 160px;
     }
 
     @include mixins-lib.mobileStart() {
-      padding: 80px variables.$spacing_16 96px;
+      padding: variables.$spacing_24 variables.$spacing_16 96px;
     }
 
     &_inner {
@@ -116,6 +91,10 @@
     }
 
     &_item {
+      // Stretch each card to its row so a grouped card's platform row does not
+      // leave its neighbor shorter.
+      display: flex;
+      flex-direction: column;
       max-width: 336px;
 
       @include mixins-lib.tabletStart() {
@@ -132,7 +111,52 @@
     }
 
     &_card {
+      flex: 1 1 auto;
       overflow: hidden;
+    }
+
+    // Platforms the example runs on, then React for Yorkie React examples after a hairline.
+    // Quiet metadata under the description, on every card.
+    &_card_info .platforms {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 12px;
+      margin-top: variables.$spacing_8;
+
+      &_list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+      }
+
+      &_item,
+      &_stack {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--gray-700);
+        @include mixins-lib.rfonts(12, 16, 500);
+
+        &.is_current {
+          color: var(--gray-900);
+        }
+
+        .icon svg {
+          width: 16px;
+          height: 16px;
+        }
+      }
+
+      &_stack {
+        padding-left: 12px;
+        border-left: 1px solid var(--gray-300);
+
+        // The React logo hard-codes a dark fill; follow the label color instead.
+        .icon svg path {
+          fill: currentColor;
+        }
+      }
     }
   }
 }
@@ -149,6 +173,16 @@
 
       &[fill='#332E2B'] {
         fill: var(--gray-50);
+      }
+    }
+
+    // Dark gray-700 is near white; step the platform labels down so they stay quiet.
+    .grid_card_info .platforms_item,
+    .grid_card_info .platforms_stack {
+      color: var(--gray-300);
+
+      &.is_current {
+        color: var(--gray-900);
       }
     }
   }

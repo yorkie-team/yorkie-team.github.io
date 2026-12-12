@@ -1,12 +1,18 @@
-import { Button, Icon, Layout, Popover } from '@/components';
-import { ExampleThumbnailImage } from '@/components/exampleView';
-import ExampleBannerSVG from '@/public/assets/images/banner/img_example_banner.svg';
+import { Icon, Layout, PageHeader, Popover } from '@/components';
+import { EXAMPLE_CODE_URL, ExampleThumbnailImage } from '@/components/exampleView';
 import { useState } from 'react';
 import type { NextPage } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { CATEGORIES, EXAMPLES, type CategoryType } from '@/codes/examples';
+import {
+  CATEGORIES,
+  PLATFORM_ICONS,
+  PLATFORM_LABELS,
+  listExampleCards,
+  usesYorkieReact,
+  type CategoryType,
+} from '@/codes/examples';
 
 export const CATEGORY_CONFIG = [
   { id: CATEGORIES.ALL, label: 'All examples', icon: 'diamond' },
@@ -24,10 +30,7 @@ const Examples: NextPage = () => {
   const router = useRouter();
   const currentCategory = (router.query.category as CategoryType) || CATEGORIES.ALL;
 
-  const filteredExamples =
-    currentCategory === CATEGORIES.ALL
-      ? EXAMPLES
-      : EXAMPLES.filter((example) => example.category.includes(currentCategory));
+  const cards = listExampleCards(currentCategory);
 
   const handleCategoryChange = (category: string) => {
     router.push(
@@ -45,32 +48,21 @@ const Examples: NextPage = () => {
       <Head>
         <title>Examples · Yorkie</title>
       </Head>
-      <div className="top_banner">
-        <div className="top_banner_inner">
-          <div className="title_group">
-            <h1 className="title">
-              Explore examples <br /> built by Yorkie
-            </h1>
-            <p className="desc">
-              Explore our examples and see how Yorkie can help you bring your products to the next level of
-              collaboration.
-            </p>
-            <Button.Box>
-              <Button
-                as="a"
-                href={`${process.env.NEXT_PUBLIC_DASHBOARD_PATH}`}
-                className="orange_0 btn_start"
-                icon={<Icon type="star" />}
-              >
-                Start for free
-              </Button>
-            </Button.Box>
-          </div>
-          <div className="img_box">
-            <ExampleBannerSVG />
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        className="examples_header"
+        title="Examples built with Yorkie"
+        lede="Collaborative apps to try and read. Web examples run live in the page, one pane per user; Android and iOS examples are recordings. Each links to its source code."
+        actions={
+          <>
+            <Link href="/docs/getting-started" className="page_header_link">
+              Get started in the docs
+            </Link>
+            <a href={EXAMPLE_CODE_URL} className="page_header_link" target="_blank" rel="noreferrer">
+              Browse the web examples on GitHub
+            </a>
+          </>
+        }
+      />
       <div className="content">
         <div className="content_inner">
           <nav className="navigator" aria-label="Example categories">
@@ -130,15 +122,38 @@ const Examples: NextPage = () => {
             </Popover>
           </div>
           <ul className="grid_list">
-            {filteredExamples.map(({ id, title, desc, thumbnail }) => (
-              <li key={id} className="grid_item">
-                <Link href={`/examples/${id}`} className="grid_card">
+            {cards.map(({ key, title, desc, primary, variants }) => (
+              <li key={key} className="grid_item">
+                <Link href={`/examples/${primary.id}`} className="grid_card">
                   <div className="grid_thumbnail">
-                    <ExampleThumbnailImage fileName={thumbnail} alt={`${title} example screenshot`} />
+                    <ExampleThumbnailImage fileName={primary.thumbnail} alt={`${title} example screenshot`} />
                   </div>
                   <div className="grid_card_info">
                     <strong className="title">{title}</strong>
                     <p className="desc">{desc}</p>
+                    <div className="platforms">
+                      <span className="blind">Available on</span>
+                      <ul className="platforms_list">
+                        {variants.map(({ id, platform }) => (
+                          <li
+                            key={id}
+                            className={`platforms_item ${
+                              primary.platform !== 'web' && id === primary.id ? 'is_current' : ''
+                            }`}
+                          >
+                            <Icon type={PLATFORM_ICONS[platform]} />
+                            {PLATFORM_LABELS[platform]}
+                          </li>
+                        ))}
+                      </ul>
+                      {usesYorkieReact(primary) && (
+                        <span className="platforms_stack">
+                          <span className="blind">Built with</span>
+                          <Icon type="reactLogo" />
+                          React
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </Link>
               </li>

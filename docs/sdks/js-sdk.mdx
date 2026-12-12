@@ -50,7 +50,8 @@ const client = new yorkie.Client({
 If the `authTokenInjector` rejects, the client keeps the previous token and treats the failure as transient:
 
 - The background loops (the sync loop, Watch streams and broadcast retries) back off before calling the injector again: 1s after the first failure, doubling up to 30s, with jitter. They resume once the token API recovers.
-- One-shot calls such as `attach`, `detach`, `remove` and `sync` call the injector on every 401. They throw the injector's error if it rejects, or the `ErrUnauthenticated` they received otherwise. Retrying them is up to the caller.
+- One-shot calls such as `detach`, `remove` and `sync` call the injector on every 401. They throw the injector's error if it rejects, or the `ErrUnauthenticated` they received otherwise. Retrying them is up to the caller.
+- `attach` calls the injector on its first 401 the same way. If the injector resolves, `attach` resends the request once with the new token and throws whatever that resend throws, without calling the injector again. The first try of `broadcast` also throws the injector's error if it rejects; otherwise `broadcast` retries as usual.
 
 When your injector can tell that a refresh will never succeed (for example, the user has signed out), deactivate the client to stop the retries.
 
@@ -257,7 +258,7 @@ await client.attach(doc, {
 // }
 ```
 
-We support element types for Primitives, and [Custom CRDT types](/docs/sdks/js-sdk/#custom-crdt-types).
+Elements can be Primitives or [Custom CRDT types](#custom-crdt-types).
 
 <Alert status="warning">
 Elements added by `initialRoot` are applied locally after push-pull during `attach`, not sent to the server immediately.
@@ -284,7 +285,7 @@ await client.attach(doc, { disablePresence: true });
 ```
 
 <Alert status="info">
-`disablePresence` is fixated on the first attach and is immutable afterwards. If a later attach specifies a different value, the server returns the persisted value rather than the requested one. To change it, create a new document key, or have an administrator update the value directly in storage.
+`disablePresence` is fixed at the first attach and is immutable afterwards. If a later attach specifies a different value, the server returns the persisted value rather than the requested one. To change it, create a new document key, or have an administrator update the value directly in storage.
 </Alert>
 
 #### Editing the Document
@@ -363,7 +364,7 @@ Presence tracks and shares user state (e.g., cursor positions, selections) in re
 
 **Updating presence**
 
-Update the current user's presence using `Document.update()`. Properties are merged, and unspecified properties remain unchanged. 
+Update the current user's presence using `Document.update()`. Top-level properties are merged: each key you pass replaces its current value, and keys you don't pass remain unchanged.
 
 ```javascript
 doc.update((root, presence) => {
@@ -376,7 +377,7 @@ doc.update((root, presence) => {
 ```
 
 <Alert status="warning">
-Note, the properties provided will be replaced entirely and not merely updated.
+Note, the merge is shallow. A nested value such as an object is replaced as a whole, not merged.
 
 For example:
 
@@ -441,7 +442,7 @@ const unsubscribe = doc.subscribe('presence', (event) => {
   }
 
   if (event.type === 'watched') {
-    // event.value: A user has joined the document editing in online
+    // event.value: A user has joined the document
   }
 
   if (event.type === 'unwatched') {
@@ -555,7 +556,7 @@ When the `event.type` is `local-change` or `remote-change`, the `event.value` is
 For more information about changeInfo for document events, please refer to the [ChangeInfo](https://yorkie.dev/yorkie-js-sdk/api-reference/interfaces/ChangeInfo.html).
 
 <Alert status="warning">
-The `event.rawChange` value for `local-change` and `remote-change` events, and the `event.value.snapshot` for `snapshot` event, are set only when [`enableDevtools`](/docs/tools/devtools/#install-the-extension) option is configured as `true`.
+The `event.rawChange` value for `local-change` and `remote-change` events, and the `event.value.snapshot` for `snapshot` event, are set only when [`enableDevtools`](/docs/tools/devtools#install-the-extension) option is configured as `true`.
 </Alert>
 
 The `snapshot` event occurs when the number of changes to fetch from the server exceeds `SnapshotThreshold`. The server sends a complete snapshot instead of individual changes. See the [CodeMirror 6 example](https://github.com/yorkie-team/yorkie-js-sdk/blob/main/examples/vanilla-codemirror6/src/main.ts) for handling snapshots in an editor.
@@ -785,7 +786,7 @@ codemirror.on('beforeSelectionChange', (cm, change) => {
 });
 ```
 
-- When applying other user's selection changes:
+- When applying other users' selection changes:
 
 ```javascript
 doc.subscribe('others', (event) => {
@@ -798,8 +799,8 @@ doc.subscribe('others', (event) => {
 ```
 
 Examples:
-- [CodeMirror example](https://github.com/yorkie-team/yorkie-js-sdk/blob/main/examples/vanilla-codemirror6)
-- [Quill example](https://github.com/yorkie-team/yorkie-js-sdk/blob/main/examples/vanilla-quill)
+- [CodeMirror example](https://github.com/yorkie-team/yorkie-js-sdk/tree/main/examples/vanilla-codemirror6)
+- [Quill example](https://github.com/yorkie-team/yorkie-js-sdk/tree/main/examples/vanilla-quill)
 
 **Tree**
 
@@ -851,7 +852,7 @@ doc.update((root, presence) => {
 });
 ```
 
-- When applying other user's selection changes:
+- When applying other users' selection changes:
 
 ```javascript
 doc.subscribe('others', (event) => {
@@ -864,7 +865,7 @@ doc.subscribe('others', (event) => {
 ```
 
 Examples:
-- [ProseMirror example](https://github.com/yorkie-team/yorkie-js-sdk/blob/main/examples/vanilla-prosemirror)
+- [ProseMirror example](https://github.com/yorkie-team/yorkie-js-sdk/tree/main/examples/vanilla-prosemirror)
 
 To bind a Tree to a ProseMirror editor, see [ProseMirror](/docs/sdks/prosemirror).
 
@@ -967,7 +968,7 @@ Create a revision using `client.createRevision()`:
 const revision = await client.createRevision(doc, 'v1.0');
 
 // Create a revision with a label and description
-const revision = await client.createRevision(
+const detailedRevision = await client.createRevision(
   doc,
   'Feature complete',
   'Added user authentication and profile management'
@@ -992,7 +993,7 @@ List all revisions using `client.listRevisions()`:
 const revisions = await client.listRevisions(doc);
 
 // Get revisions with pagination
-const revisions = await client.listRevisions(doc, {
+const pagedRevisions = await client.listRevisions(doc, {
   pageSize: 20,
   offset: 0,
   isForward: false, // false = newest first, true = oldest first
@@ -1092,7 +1093,7 @@ if (revision.snapshot) {
 
 When working with Yorkie's `Text` type in snapshots, you can use `YSON.textToString()` to convert it to a plain string:
 
-```javascript
+```typescript
 import { YSON } from '@yorkie-js/sdk';
 
 const revision = await client.getRevision(doc, revisionId);
@@ -1216,14 +1217,19 @@ History supports all CRDT types and operations including:
 - **Counter**: increase operations
 - **Tree**: edit (including split and merge) and style operations
 
+Each `doc.update` call is one undo step, so `undo()` reverts everything that call changed.
+
 ```javascript
 doc.update((root) => {
   root.todos = [];
   root.todos.push('Task 1');
+});
+
+doc.update((root) => {
   root.todos.push('Task 2');
 });
 
-doc.history.undo(); // Undoes 'Task 2' push
+doc.history.undo(); // Undoes the second update ('Task 2' push)
 console.log(doc.getRoot().todos.toJS()); // ['Task 1']
 
 doc.history.redo(); // Redoes 'Task 2' push
@@ -1399,7 +1405,7 @@ Besides broadcast topics, `channel.subscribe()` accepts the following reserved e
 | `broadcast` | Every broadcast message received, regardless of topic |
 | `local-broadcast` | A broadcast message sent by this client |
 | `auth-error` | An authentication error occurred. `event.reason` and `event.method` describe it |
-| `sync-error` | A heartbeat (`RefreshChannel`) failed with a non-recoverable error. `event.error` holds the error. The client keeps retrying, so a later `presence` event means it recovered |
+| `sync-error` | A heartbeat (`RefreshChannel`) failed with a non-recoverable error. `event.error` holds the error and `event.method` names the failed RPC. The client keeps retrying, so a later `presence` event means it recovered |
 | `all` | Every channel event |
 
 ```javascript
@@ -1455,7 +1461,7 @@ This is the recommended path for **display-only** counters shown across many sur
 | Receives broadcasts | yes | no |
 | Use case | participate in the channel | display the count only |
 
-Pair `peekChannel` with your own polling cadence to refresh the displayed count. The client must be activated before calling it.
+Pair `peekChannel` with your own polling cadence to refresh the displayed count. `peekChannel` does not check whether the client is activated, and its request carries no client ID. If you use `authTokenInjector`, the first token is fetched in `activate()`, so a call before activation sends no token.
 
 #### Detaching a Channel
 

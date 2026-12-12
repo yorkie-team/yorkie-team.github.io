@@ -143,12 +143,16 @@ Initial values are partially applied at the **top-level key** only (not deep mer
 <DocumentProvider
   docKey="my-doc"
   initialRoot={{
-    title: 'Untitled',           // applied only if 'title' key doesn't exist
-    settings: { theme: 'dark' }, // applied only if 'settings' key doesn't exist
+    // applied only if 'title' key doesn't exist
+    title: 'Untitled',
+    // applied only if 'settings' key doesn't exist
+    settings: { theme: 'dark' },
   }}
 >
-  {/* If another client already set settings: { theme: 'light', lang: 'en' },
-      this client's settings value is discarded entirely — no deep merge occurs. */}
+  {/* If another client already set
+      settings: { theme: 'light', lang: 'en' },
+      this client's settings value is discarded entirely —
+      no deep merge occurs. */}
 </DocumentProvider>
 ```
 
@@ -317,7 +321,9 @@ All mutations happen inside the `update` callback. Yorkie's proxy intercepts pro
 import { useDocument } from '@yorkie-js/react';
 
 function Counter() {
-  const { root, update, loading, error } = useDocument<{ counter: number }>();
+  const { root, update, loading, error } = useDocument<{
+    counter: number;
+  }>();
 
   if (loading) return <p>Loading...</p>;
   if (error) return <p>Error: {error.message}</p>;
@@ -355,7 +361,11 @@ function TodoApp() {
 
   const addTodo = (text: string) => {
     update((root) => {
-      root.todos.push({ id: Date.now().toString(), text, completed: false });
+      root.todos.push({
+        id: Date.now().toString(),
+        text,
+        completed: false,
+      });
     });
   };
 
@@ -381,7 +391,10 @@ For more on custom CRDT types (Text, Counter, Tree), see [JS SDK: Custom CRDT Ty
 
 ```tsx
 function CursorUpdater() {
-  const { update } = useDocument<MyDoc, { cursor: { x: number; y: number } }>();
+  const { update } = useDocument<
+    MyDoc,
+    { cursor: { x: number; y: number } }
+  >();
 
   const handleMouseMove = (e: React.MouseEvent) => {
     update((root, presence) => {
@@ -411,10 +424,15 @@ type Action =
 function todoReducer(root: DocType, action: Action) {
   switch (action.type) {
     case 'ADD':
-      root.todos.push({ id: Date.now().toString(), text: action.text, completed: false });
+      root.todos.push({
+        id: Date.now().toString(),
+        text: action.text,
+        completed: false,
+      });
       break;
     case 'TOGGLE':
-      root.todos[action.index].completed = !root.todos[action.index].completed;
+      root.todos[action.index].completed =
+        !root.todos[action.index].completed;
       break;
     case 'REMOVE':
       root.todos.delete?.(action.index);
@@ -468,7 +486,8 @@ function PeerList() {
   return (
     <div>
       <p>
-        {presences.length} {presences.length === 1 ? 'person' : 'people'} in this space
+        {presences.length} {presences.length === 1 ? 'person' : 'people'} in
+        this space
       </p>
       {presences.map((user, index) => (
         <React.Fragment key={user.clientID}>
@@ -513,7 +532,9 @@ function ConnectionBadge() {
   const connection = useConnection();
   return (
     <span>
-      {connection === StreamConnectionStatus.Connected ? 'Online' : 'Offline'}
+      {connection === StreamConnectionStatus.Connected
+        ? 'Online'
+        : 'Offline'}
     </span>
   );
 }
@@ -605,7 +626,10 @@ For more details on revision concepts, snapshots, and best practices, see the [R
 **TypeScript signature:**
 
 ```tsx
-const removeDocument: () => Promise<void> = useRemoveDocument<DocType, PresenceType>();
+const removeDocument: () => Promise<void> = useRemoveDocument<
+  DocType,
+  PresenceType
+>();
 ```
 
 The returned function rejects if the document is not yet attached, and propagates any removal error to the caller.
@@ -685,8 +709,10 @@ function OnlineBadge() {
 const { sessionCount, loading, error, refetch } = usePeekChannel(
   channelKey: string,
   options?: {
-    pollInterval?: number; // no default — unset fetches once on mount; set a positive ms value to poll
-    enabled?: boolean;     // default true; set false to pause fetching
+    // no default — unset fetches once on mount;
+    // set a positive ms value to poll
+    pollInterval?: number;
+    enabled?: boolean; // default true; set false to pause fetching
   },
 );
 ```
@@ -722,7 +748,14 @@ function WritersBadge() {
 **Signature:**
 
 ```tsx
-const { root, presences, connection, update, loading, error } = useYorkieDoc<DocType, PresenceType>(
+const {
+  root,
+  presences,
+  connection,
+  update,
+  loading,
+  error,
+} = useYorkieDoc<DocType, PresenceType>(
   apiKey: string,
   docKey: string,
   options?: Omit<ClientOptions, 'apiKey'> & {
@@ -762,8 +795,10 @@ In addition to the document-specific options below, `options` accepts any [`Clie
 ```tsx
 import { useYorkieDoc } from '@yorkie-js/react';
 
+type CounterDoc = { counter: number };
+
 function StandaloneCounter() {
-  const { root, update, loading, error } = useYorkieDoc<{ counter: number }>(
+  const { root, update, loading, error } = useYorkieDoc<CounterDoc>(
     'your-api-key',
     'standalone-counter',
     { initialRoot: { counter: 0 } },
@@ -856,7 +891,8 @@ const useDocumentSelector = createDocumentSelector<MyDocType>();
 function MyComponent() {
   const items = useDocumentSelector(
     ({ root }) => root.items,
-    (a, b) => JSON.stringify(a) === JSON.stringify(b), // custom deep compare
+    // custom deep compare
+    (a, b) => JSON.stringify(a) === JSON.stringify(b),
   );
 
   return <p>{items.length} items</p>;
@@ -980,7 +1016,11 @@ function App() {
       <DocumentProvider
         docKey="my-doc"
         initialRoot={{ title: 'Untitled', items: [] }}
-        initialPresence={{ name: 'Anonymous', color: '#000', cursor: { x: 0, y: 0 } }}
+        initialPresence={{
+          name: 'Anonymous',
+          color: '#000',
+          cursor: { x: 0, y: 0 },
+        }}
       >
         <Header />
         <ItemList />
@@ -1001,10 +1041,16 @@ A single `YorkieProvider` can host multiple `DocumentProvider` instances. Each d
 function Dashboard() {
   return (
     <YorkieProvider apiKey="your-api-key" rpcAddr="{{API_ADDR}}">
-      <DocumentProvider docKey="dashboard-settings" initialRoot={{ theme: 'light' }}>
+      <DocumentProvider
+        docKey="dashboard-settings"
+        initialRoot={{ theme: 'light' }}
+      >
         <SettingsPanel />
       </DocumentProvider>
-      <DocumentProvider docKey="dashboard-data" initialRoot={{ widgets: [] }}>
+      <DocumentProvider
+        docKey="dashboard-data"
+        initialRoot={{ widgets: [] }}
+      >
         <WidgetGrid />
       </DocumentProvider>
     </YorkieProvider>

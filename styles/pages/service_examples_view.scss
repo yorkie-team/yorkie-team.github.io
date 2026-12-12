@@ -1644,3 +1644,142 @@
     }
   }
 }
+
+// Platform switcher in the example header: one segment per platform of the same example
+// (PlatformSwitcher). Flat segmented control: the current platform is a filled surface with a
+// hairline border on a tinted track; orange only tints its icon. On phones the breadcrumb already
+// fills the row, so the switcher wraps onto a full-width row of its own and keeps its labels.
+.header_example .platform_switcher {
+  --platform-switcher-track: var(--gray-100);
+  --platform-switcher-track-border: var(--gray-300);
+  --platform-switcher-hover: var(--gray-200);
+  --platform-switcher-selected: var(--gray-000);
+  --platform-switcher-selected-border: var(--gray-400);
+
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+  margin-left: variables.$spacing_16;
+  padding: 2px;
+  border: 1px solid var(--platform-switcher-track-border);
+  border-radius: 4px;
+  background: var(--platform-switcher-track);
+
+  @include mixins-lib.mobileStart() {
+    flex: 1 0 100%;
+    margin: 12px 0 0;
+  }
+
+  .platform_switcher_item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    @include mixins-lib.rfonts(12, 16, 500);
+    color: var(--gray-700);
+    white-space: nowrap;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+
+    @include mixins-lib.mobileStart() {
+      flex: 1 1 0;
+    }
+
+    &:hover {
+      background: var(--platform-switcher-hover);
+      color: var(--gray-900);
+    }
+
+    // The segments sit 2px apart inside the track, so the ring hugs the segment and draws above
+    // its neighbours instead of using the site-wide 2px offset.
+    &:focus-visible {
+      position: relative;
+      z-index: 1;
+      outline: 2px solid var(--gray-900);
+      outline-offset: 1px;
+    }
+
+    &[aria-current='page'] {
+      border-color: var(--platform-switcher-selected-border);
+      background: var(--platform-switcher-selected);
+      color: var(--gray-900);
+
+      .platform_switcher_icon {
+        color: var(--orange-dark);
+      }
+    }
+  }
+
+  // The platform SVGs hard-code fill="#e3e3e3" on the root; recolor it with the label.
+  .platform_switcher_icon {
+    width: 16px;
+    height: 16px;
+
+    svg {
+      width: 100%;
+      height: 100%;
+      fill: currentColor;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .platform_switcher_item {
+      transition: none;
+    }
+  }
+}
+
+// An ungrouped example has nothing to switch to: its platform, and React for Yorkie React
+// examples, sit beside the breadcrumb as plain labels, not as a control.
+.header_example .platform_tags {
+  display: flex;
+  flex-shrink: 0;
+  gap: 12px;
+  margin-left: variables.$spacing_16;
+
+  @include mixins-lib.mobileStart() {
+    flex: 1 0 100%;
+    margin: 12px 0 0;
+  }
+
+  .platform_tag {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    @include mixins-lib.rfonts(12, 16, 500);
+    color: var(--gray-700);
+    white-space: nowrap;
+  }
+
+  // The platform and React SVGs hard-code their fills; recolor them with the label.
+  .platform_tag_icon {
+    width: 16px;
+    height: 16px;
+
+    svg {
+      width: 100%;
+      height: 100%;
+      fill: currentColor;
+
+      path {
+        fill: currentColor;
+      }
+    }
+  }
+}
+
+// Dark gray tokens invert, so a raised segment is the lighter one: the track blends into the
+// header and the current platform takes the lighter fill.
+.darkmode .header_example .platform_switcher {
+  --platform-switcher-track: var(--gray-000);
+  --platform-switcher-track-border: var(--gray-50);
+  --platform-switcher-hover: var(--gray-50);
+  --platform-switcher-selected: var(--gray-100);
+  --platform-switcher-selected-border: var(--gray-200);
+}

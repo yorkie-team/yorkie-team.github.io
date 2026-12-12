@@ -26,6 +26,7 @@ $pretendard: (
   @font-face {
     font-family: 'Pretendard';
     font-weight: $weight;
+    font-display: swap;
     src: url('/assets/fonts/Pretendard-#{$name}.woff') format('woff');
   }
 }
@@ -33,6 +34,7 @@ $pretendard: (
 @font-face {
   font-family: 'RobotoMono';
   font-weight: 400;
+  font-display: swap;
   src: url('/assets/fonts/RobotoMono-Regular.woff') format('woff');
 }
 

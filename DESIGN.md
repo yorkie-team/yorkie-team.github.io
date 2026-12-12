@@ -190,13 +190,15 @@ from size and weight, not from font contrast. Code is the second voice.
 
 ### Hierarchy
 
-The scale is fixed in `styles/base/_font.scss`:
+The scale is fixed in `styles/base/_font.scss`, except the Hero size, which
+lives with the landing hero in `styles/pages/service_main_hero.scss`:
 
 - **Hero** (96px / 108px, weight 800): the landing hero headline only. It
   scales down to 76px in narrow two-column windows and steps to 80px when
   stacked on a small laptop, 64px on tablet, 40px on mobile, and 36px below
   360px.
-- **Display** (56px / 64px): page titles on the other pages.
+- **Display** (56px / 64px): page titles on the other pages, stepping to
+  38px on tablet and 30px on mobile (see Page Header).
 - **Headline** (46px / 54px and 38px / 46px): section headlines.
 - **Title** (30px / 38px, 24px / 32px, 20px / 28px): card and subsection
   titles.
@@ -305,6 +307,23 @@ and cursors only. Borders are 1px solid.
 - Rows alternate sides on desktop and stack the recording above the text on
   tablet and mobile.
 
+### Page Header
+
+- Section and index pages (Products, Examples) open with `PageHeader`
+  (`components/PageHeader.tsx`, `styles/components/page_header.scss`), not
+  with a copy of the landing hero. It steps down on purpose: the landing page
+  is the one place that stages collaboration in the hero.
+- A left-aligned Display title, one lede of facts in `gray-700` (`gray-300`
+  in dark mode, where the scale crowds near white), then actions. A 1px
+  `gray-400` bottom border closes it. No illustration.
+- **Section pages** may add an aside of real content beside the text, such
+  as Products' definition list of what is on the page, each row linking to
+  its section. Actions: one primary and one secondary button, plus a quiet
+  link for the open-source path.
+- **Index pages** have no aside and no buttons: quiet text links at most, so
+  the catalog shows in the first viewport. The site header's Sign in button
+  stays the way to the Dashboard.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -322,6 +341,8 @@ and cursors only. Borders are 1px solid.
   purple-blue gradient heroes, no repeated three-card feature rows as the
   default section pattern, no interchangeable hero with a screenshot under a
   centered headline.
+- **Don't** put decorative isometric illustrations in a page header; color
+  them by hue and they break the Peers Rule.
 - **Don't** add shadows to cards at rest.
 - **Don't** introduce a second display typeface or cool gray neutrals.
 - **Don't** run `npm run fetch:ui`; it overwrites `styles/` from a legacy

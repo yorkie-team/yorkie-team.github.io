@@ -61,7 +61,11 @@ type Document = {
   title: string;
   content: yorkie.Tree<{
     doc: { content: "block+"; };
-    paragraph: { content: "text*"; marks: "bold italic link"; group: "block"; };
+    paragraph: {
+      content: "text*";
+      marks: "bold italic link";
+      group: "block";
+    };
     heading: { content: "text*"; marks: "bold"; group: "block"; };
     blockquote: { content: "block+"; group: "block"; };
     text: {};

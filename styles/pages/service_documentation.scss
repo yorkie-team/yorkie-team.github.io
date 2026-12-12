@@ -4,13 +4,19 @@
 @use '../base/mixins-lib';
 @use '../base/variables';
 
+// The reading measure: every block of an article, code included, shares it so
+// their right edges line up. 760px is about 105 characters of 16px Pretendard,
+// already long for prose; do not widen it. Code (15px Roboto Mono) fits about
+// 78 characters and scrolls past that.
+$measure: 760px;
+
 html {
   scroll-padding-top: 70px;
 
-  // Below 1440px the table of contents bar sticks under the header too, so
+  // Below 1320px the table of contents bar sticks under the header too, so
   // anchored headings land below it.
   &:has(.documentation_page .pagination) {
-    @media screen and (max-width: 1439px) {
+    @media screen and (max-width: 1319px) {
       scroll-padding-top: 136px;
     }
   }
@@ -158,18 +164,23 @@ html {
     @include mixins-lib.mobileStart() {
       padding: variables.$spacing_72 variables.$spacing_16;
     }
+
+    // Narrow sidebar range: a smaller gutter keeps code blocks wide.
+    @media screen and (min-width: 1320px) and (max-width: 1439px) {
+      padding-right: variables.$spacing_24;
+    }
   }
 
   // The table of contents takes two forms.
   //
-  // Below 1440px it is a bar above the article that stays under the header,
+  // Below 1320px it is a bar above the article that stays under the header,
   // names the current section and opens the list as a dropdown, so a long
   // page can be crossed from anywhere in it.
   //
-  // From 1440px, the narrowest default MacBook width, it is a sidebar. It
-  // never grows past the window: the SDK references list 40 to 50 headings,
-  // so the list scrolls inside the panel and keeps the current section in
-  // view.
+  // From 1320px it is a sidebar, 184px wide and 220px from 1440px (the
+  // narrowest default MacBook width). It never grows past the window: the
+  // SDK references list 40 to 50 headings, so the list scrolls inside the
+  // panel and keeps the current section in view.
   .pagination {
     flex: 1 1 100%;
     order: 0;
@@ -189,8 +200,8 @@ html {
 
     &_inner {
       position: relative;
-      // Same measure as the prose, so the bar does not outweigh the title.
-      max-width: 760px;
+      // Same measure as the article, so the bar does not outweigh the title.
+      max-width: $measure;
       border: 1px solid var(--gray-400);
       border-radius: 8px;
       background: var(--gray-000);
@@ -311,14 +322,14 @@ html {
       }
     }
 
-    @media screen and (min-width: 1440px) {
+    @media screen and (min-width: 1320px) {
       display: flex;
       flex: none;
       flex-direction: column;
       order: 2;
       top: 88px;
       z-index: 1;
-      width: 220px;
+      width: 184px;
       max-height: calc(100vh - 88px - #{variables.$spacing_24});
       margin: 0;
       padding-top: 0;
@@ -369,6 +380,10 @@ html {
         }
       }
     }
+
+    @media screen and (min-width: 1440px) {
+      width: 220px;
+    }
   }
 
   .section_content_box {
@@ -381,19 +396,29 @@ html {
     flex: 1 1 100%;
     order: 1;
 
-    // Prose reads best at about 75 characters; code, tables and diagrams keep the full width.
-    // Markdown quotes render as alerts.
-    > p,
-    > ul,
-    > ol {
-      max-width: 760px;
+    // One reading column: prose, code, tables, alerts and diagrams all stop
+    // at the measure (see $measure). Wider content scrolls inside its own box
+    // (code blocks, .table_box) instead of widening the column.
+    > * {
+      max-width: $measure;
+      box-sizing: border-box;
+    }
+
+    // The browser centers a capped rule with auto side margins.
+    > hr {
+      margin-right: 0;
+      margin-left: 0;
     }
 
     // Leave room for the table of contents (see .pagination).
-    @media screen and (min-width: 1440px) {
-      padding-right: variables.$spacing_32;
+    @media screen and (min-width: 1320px) {
+      padding-right: variables.$spacing_24;
       flex: 1 1 0;
       min-width: 0;
+    }
+
+    @media screen and (min-width: 1440px) {
+      padding-right: variables.$spacing_32;
     }
 
     @media screen and (min-width: 1600px) {
@@ -442,7 +467,10 @@ html {
 
     ul:not(.docs_breadcrumbs),
     ol {
-      margin: variables.$spacing_16 0 variables.$spacing_24 variables.$spacing_16;
+      // Indent with padding, not margin, so the list's right edge stays on
+      // the measure.
+      margin: variables.$spacing_16 0 variables.$spacing_24;
+      padding-left: variables.$spacing_16;
 
       li {
         position: relative;
@@ -503,6 +531,11 @@ html {
     }
 
     .heading {
+      // A TOC entry focuses its heading; the heading itself is not a control.
+      &[tabindex='-1']:focus {
+        outline: none;
+      }
+
       a {
         border: 0;
         color: var(--gray-800);
@@ -532,7 +565,10 @@ html {
       width: 100%;
     }
 
+    // Markdown tables render inside .table_box (see the MDX components), which
+    // scrolls a table wider than the measure. A narrower one fills it.
     table {
+      width: 100%;
       overflow: hidden;
       border: 1px solid var(--gray-400);
       border-radius: 4px;
@@ -546,6 +582,12 @@ html {
         // Let long identifiers break inside a cell instead of widening the table.
         overflow-wrap: anywhere;
         min-width: 143px;
+
+        // Keep identifiers in inline code whole; the table scrolls inside .table_box.
+        code {
+          overflow-wrap: normal;
+          word-break: keep-all;
+        }
         padding: 4px variables.$spacing_8;
         border-right: 1px solid var(--gray-400);
         border-bottom: 1px solid var(--gray-400);
@@ -730,12 +772,10 @@ html {
       }
     }
 
+    // Fills the measure like the prose around it (Markdown quotes render as
+    // alerts). Inside .alert_box the alerts shrink to fit side by side.
     .alert {
-      width: fit-content;
-      // Same measure as the prose around it.
-      max-width: min(100%, 760px);
-      display: inline-block;
-      align-items: center;
+      display: block;
       position: relative;
       min-height: 32px;
       margin: 0;
@@ -799,6 +839,7 @@ html {
       ul,
       ol {
         margin: 0;
+        padding-left: 0;
       }
     }
 
@@ -839,11 +880,16 @@ html {
 
   .edit_this_page {
     flex: 0 0 100%;
+    // Last in the DOM as well; this keeps it after the sidebar (order 2).
     order: 3;
     margin-top: variables.$spacing_48;
     padding-top: variables.$spacing_24;
 
     blockquote {
+      // Ends on the article's measure, not under the sidebar. The box itself
+      // keeps the full row so the flex line still breaks before it.
+      max-width: $measure;
+      box-sizing: border-box;
       margin: 0;
       padding: variables.$spacing_16 variables.$spacing_24;
       background-color: var(--gray-50);

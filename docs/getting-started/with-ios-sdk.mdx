@@ -20,7 +20,10 @@ Once you have your Swift package set up, add Yorkie as a dependency in the depen
 
 ```swift
 dependencies: [
-  .package(url: "https://github.com/yorkie-team/yorkie-ios-sdk.git", from: "{{YORKIE_IOS_VERSION}}")
+  .package(
+    url: "https://github.com/yorkie-team/yorkie-ios-sdk.git",
+    from: "{{YORKIE_IOS_VERSION}}"
+  )
 ],
 targets: [
   .target(
@@ -43,7 +46,10 @@ The package also ships `YorkieDevtoolsUI` and `YorkieDevtoolsServer` libraries f
 First, create a Client with an API key.
 
 ```swift
-let client = Client("{{API_ADDR}}", ClientOptions(apiKey: "xxxxxxxxxxxxxxxxxxxx"))
+let client = Client(
+  "{{API_ADDR}}",
+  ClientOptions(apiKey: "xxxxxxxxxxxxxxxxxxxx")
+)
 try await client.activate()
 ```
 
@@ -68,7 +74,8 @@ The document is initially an empty object. You can create or update key-value pr
 try await doc.update{ root, _ in
   root.todos = Array<String>()                    // {"todos":[]}
   (root.todos as? JSONArray)?.append("todo-1")    // {"todos":["todo-1"]}
-  root.obj = ["name": "yorkie", "age": Int64(14)] // {"obj":{"name":"yorkie","age":14},"todos":["todo-1"]}
+  // {"obj":{"name":"yorkie","age":14},"todos":["todo-1"]}
+  root.obj = ["name": "yorkie", "age": Int64(14)]
 }
 ```
 
@@ -112,7 +119,8 @@ You can also subscribe to user presence using `doc.subscribePresence(.presence)`
 ```swift
 await doc.subscribePresence { event, doc in
   // get all users connected to the Document.
-  let users = doc.getPresences() // [(clientID: ActorID, presence: [String: Any]), ...]
+  // [(clientID: ActorID, presence: [String: Any]), ...]
+  let users = doc.getPresences()
   print("There are currently \(users.count) users online")
 }
 ```
