@@ -15,6 +15,7 @@ Revisions are immutable snapshots of a document's state stored on the server. Ea
 - **Description**: Optional detailed explanation of what changed
 - **Snapshot**: The complete document state in [YSON](/docs/internals/yson) format
 - **Timestamp**: When the revision was created
+- **Server sequence and epoch** (v0.7.32+): The document's server sequence and compaction epoch when the revision was taken, as `serverSeq` and `epoch`. Both are `0` for revisions created before v0.7.32. See [Changes Since a Revision](#changes-since-a-revision).
 
 ### Use Cases
 
@@ -234,6 +235,56 @@ Restoring replaces the entire document state. Consider creating a new revision b
 </Alert>
 
 A restore fails with `ErrDocumentSizeExceedsLimit` if the restored document would exceed the project's [MaxSizePerDocument](/docs/advanced/resources#maxsizeperdocument). The size is measured on the restored content, so restoring a smaller revision is allowed even when the current document is over the limit.
+
+### Changes Since a Revision
+
+Since v0.7.32, a revision can serve as the starting point for listing the changes made after it, for example to review what an AI agent changed since a checkpoint. Take the revision's `serverSeq` and `epoch` and call the Admin API [ListChanges](/docs/tools/admin-api#post-yorkiev1adminservicelistchanges) with `previous_seq` set to `serverSeq`, `expected_epoch` set to `epoch`, `is_forward` set to `true` and the digest view. ListChanges needs an Admin API credential such as the project's secret key, so call it from your server, not from the browser:
+
+```typescript
+// Runs on your server. YORKIE_API_ADDR and PROJECT_SECRET_KEY come from your
+// server config. Pass the revision's fields as strings,
+// e.g. String(revision.serverSeq) and String(revision.epoch).
+async function listChangesSince(documentKey: string, serverSeq: string, epoch: string) {
+  if (serverSeq === '0') {
+    throw new Error('The revision was created before v0.7.32 and has no anchor');
+  }
+
+  const digests = [];
+  let previousSeq = serverSeq;
+  while (true) {
+    const res = await fetch(`${YORKIE_API_ADDR}/yorkie.v1.AdminService/ListChanges`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `API-Key ${PROJECT_SECRET_KEY}`,
+      },
+      body: JSON.stringify({
+        document_key: documentKey,
+        previous_seq: previousSeq,
+        is_forward: true,
+        expected_epoch: epoch,
+        view: 'CHANGE_VIEW_DIGEST',
+      }),
+    });
+    if (!res.ok) {
+      // `failed_precondition` means the document was compacted since the revision.
+      const error = await res.json().catch(() => ({ code: res.status, message: res.statusText }));
+      throw new Error(`${error.code}: ${error.message}`);
+    }
+    const body = await res.json();
+
+    digests.push(...(body.digests ?? []));
+    if (!body.nextSeq) return digests;
+    previousSeq = body.nextSeq;
+  }
+}
+```
+
+Each digest names who made the change and counts its operations by type. See [ListChanges](/docs/tools/admin-api#post-yorkiev1adminservicelistchanges) for the fields and for filtering by actor or client key.
+
+<Alert status="warning">
+Revisions created before v0.7.32 have `0` for both fields and can't be used as anchors. If the document has been [compacted](/docs/tools/admin-api#post-yorkiev1adminservicecompactdocumentbyadmin) since the revision was taken, ListChanges fails with `failed_precondition` (`ErrHistoryCompacted`), because the changes in between can no longer be listed one by one.
+</Alert>
 
 ### Auto-Revisions
 
