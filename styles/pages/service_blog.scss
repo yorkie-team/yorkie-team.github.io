@@ -903,7 +903,10 @@ $text-width: 600px;
       border-radius: 50%;
       background: var(--gray-000);
       content: '';
-      transition: background-color 0.2s, border-color 0.2s, transform 0.2s;
+      transition:
+        background-color 0.2s,
+        border-color 0.2s,
+        transform 0.2s;
     }
 
     &.is_done::before {
@@ -1082,7 +1085,10 @@ $text-width: 600px;
   font-family: variables.$font-family-roboto;
   @include mixins-lib.rfonts(14, 20, 500);
   box-sizing: border-box;
-  transition: background-color 0.3s, border-color 0.3s, color 0.3s;
+  transition:
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s;
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
@@ -1409,11 +1415,15 @@ $text-width: 600px;
 
   &.is_animated {
     .blog_ranges_cell {
-      transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s;
+      transition:
+        transform 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+        opacity 0.3s;
     }
 
     .blog_ranges_undo {
-      transition: left 0.5s cubic-bezier(0.16, 1, 0.3, 1), width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      transition:
+        left 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+        width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
     }
   }
 }
@@ -1482,5 +1492,39 @@ $text-width: 600px;
   strong {
     color: var(--gray-900);
     font-weight: 600;
+  }
+}
+
+// A live widget: two panes of one demo page side by side, stacked on phones.
+.blog_widget_demo {
+  &_panes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: variables.$spacing_16;
+
+    @include mixins-lib.mobileStart() {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  &_pane {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+
+    iframe {
+      display: block;
+      width: 100%;
+      border: 1px solid var(--gray-300);
+      border-radius: 8px;
+      background: var(--gray-50);
+    }
+  }
+
+  &_label {
+    color: var(--gray-700);
+    @include mixins-lib.rfonts(13, 20, 600);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
   }
 }

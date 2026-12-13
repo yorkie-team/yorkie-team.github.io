@@ -39,13 +39,37 @@ Yorkie Widgets are live by default and need no backend of yours. They are plain 
 
 The package `@yorkie-js/widgets` defines three custom elements. One script loads them all, and you place each where you want it. The snippet is in [Try it](#try-it).
 
+Each widget below is live. Its two panes are two readers of one sample page, so what you do in one shows up in the other. The demos start over every day.
+
 **`<yorkie-comments>` is a live thread.** New comments appear without a reload. Readers can react with 👍 🎉 ❤️ 👀. A "reading now" count shows how many people have the page open. The thread shows the newest 50 comments and a button for older ones. You can delete your own comments, with a second click to confirm.
 
+<WidgetDemo
+  n={1}
+  widget="comments"
+  minHeight={440}
+  caption="Post a comment or react in one pane, and it appears in the other."
+/>
+
 **`<yorkie-counter>` shows page views and "reading now", both live.** Each page load adds at most one page view. Numbers above 999,999 shorten to `1.2M` or `1.2B`. Screen readers hear the full number.
+
+<WidgetDemo
+  n={2}
+  widget="counter"
+  minHeight={280}
+  caption="Reload one pane, and the other counts the view."
+/>
 
 **`<yorkie-presence>` shows who is here.** It draws a `● HERE NOW` strip with up to five dots, and `+K` for the rest. You come first. Each visitor gets a random name, like "Amber Otter", and a color.
 
 With the `cursors` attribute, you also see other visitors' cursors over one area of the page. Set that area with a CSS selector in `area`. A cursor disappears after five seconds without movement. With `ink`, which needs `cursors`, a Draw toggle lets visitors draw. Each stroke fades after about 1.5 seconds. Touch devices see other cursors but never send their own.
+
+<WidgetDemo
+  n={3}
+  widget="presence"
+  panes={['Visitor A', 'Visitor B']}
+  minHeight={300}
+  caption="Move the mouse over the covers in one pane, and its cursor moves in the other. Turn on Draw to circle one."
+/>
 
 Comments use your page's font and text color. The counter and presence strips take their colors from CSS variables you can override. The default theme follows your page's background and its light/dark toggle.
 

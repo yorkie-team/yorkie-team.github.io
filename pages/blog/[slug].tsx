@@ -21,14 +21,9 @@ import {
   commentsEnabled,
   PostViews,
   viewsEnabled,
+  WidgetDemo,
 } from '@/components/blog';
-import {
-  type BlogMeta,
-  type BlogHeading,
-  getBlogSlugs,
-  getBlogPost,
-  getBlogPosts,
-} from '@/utils/blogUtils';
+import { type BlogMeta, type BlogHeading, getBlogSlugs, getBlogPost, getBlogPosts } from '@/utils/blogUtils';
 import { formatBlogDate } from '@/utils/blogDate';
 
 const components: MDXComponents = {
@@ -46,6 +41,7 @@ const components: MDXComponents = {
   Scenario,
   HistoryStacks,
   RangeCases,
+  WidgetDemo,
 };
 
 export default function BlogPostPage({
