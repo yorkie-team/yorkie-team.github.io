@@ -36,16 +36,19 @@ When a configured event occurs, Yorkie sends an HTTP POST request to your webhoo
 | Event | Description |
 |-------|-------------|
 | `DocumentRootChanged` | Triggered after the server stores a pushed change that contains operations on the document's root. Presence-only updates do not trigger it |
+| `DocumentChangeEvent` | One request for each app-defined event a client attached to a change, sent after the server stores the change. See [Change Events](#change-events) |
 
 ### Rate Limiting
 
-Yorkie does not send one request per change. Events are throttled per document and event type with a 1-second window:
+Yorkie does not send one `DocumentRootChanged` request per change. Events are throttled per document with a 1-second window:
 
 - The first event for a document is sent immediately.
 - Further events within the next second are not sent individually. Yorkie keeps only the latest one.
 - After the burst settles, Yorkie sends one trailing request for the suppressed events.
 
 A burst of edits therefore produces at most about one webhook request per second for each document, plus a final request after the burst ends. Treat each request as a signal that the document changed, and read the latest content from Yorkie (for example, through the [Admin API](/docs/tools/admin-api)) if you need it.
+
+`DocumentChangeEvent` is not rate limited. Each event gets its own request, because merging them would lose events whose payloads differ.
 
 ### Setup and Configuration
 
@@ -54,10 +57,11 @@ A burst of edits therefore produces at most about one webhook request per second
 You can configure the Event Webhook using the Yorkie CLI:
 
 ```bash
-# Set the webhook URL and enable the DocumentRootChanged event
+# Set the webhook URL and enable both events
 yorkie project update [project-name] \
   --event-webhook-url "https://your-server.com/webhook" \
-  --event-webhook-events-add "DocumentRootChanged"
+  --event-webhook-events-add "DocumentRootChanged" \
+  --event-webhook-events-add "DocumentChangeEvent"
 ```
 
 To disable specific events:
@@ -73,6 +77,8 @@ To enable all events:
 yorkie project update [project-name] \
   --event-webhook-events-add "ALL"
 ```
+
+`ALL` includes `DocumentChangeEvent`, so your endpoint receives a request for every event clients attach. Respond `200` to event types you do not handle.
 
 #### 2. Webhook Request Format
 
@@ -93,6 +99,8 @@ When an event is triggered, Yorkie sends a POST request with the following JSON 
 | `type` | The event type that triggered the webhook |
 | `attributes.key` | The key of the document that triggered the event |
 | `attributes.issuedAt` | ISO 8601 timestamp when the event occurred |
+
+`DocumentChangeEvent` requests carry more attributes. See [Request Format](#request-format).
 
 Each request carries these headers:
 
@@ -175,6 +183,90 @@ app.post('/webhook', rawJson, (req, res) => {
 The signing key is the project's secret key, which also signs [Auth Webhook](/docs/advanced/security#auth-webhook) requests on servers v0.7.29 and later. If you rotate the project's keys, update the key your webhook server uses to verify requests. See [API Keys](/docs/advanced/projects#api-keys) for details on project keys.
 </Alert>
 
+### Change Events
+
+`DocumentRootChanged` tells you that a document changed, but not what changed or who changed it. With `DocumentChangeEvent`, the app says what a change means. A client attaches app-defined events, each a `type` and a JSON `payload`, to a change it makes. For example, it attaches `comment.mention` when a comment mentions someone. Only after the server stores the change does it send one signed request for each event to your webhook, with the change's position on the server and the client that made it. Your backend never hears about an edit that was not stored.
+
+Attach events from the JS SDK with `doc.update(updater, { events })`. See [Attaching Events to a Change](/docs/sdks/js-sdk#attaching-events-to-a-change). This needs Yorkie server v0.7.33 or later. On a self-hosted cluster, enable `DocumentChangeEvent` only after every server runs v0.7.33 or later, because an older server drops events silently.
+
+#### Request Format
+
+```json
+{
+  "type": "DocumentChangeEvent",
+  "attributes": {
+    "key": "doc-1",
+    "issuedAt": "2026-12-14T10:00:00.000Z",
+    "id": "doc-1:6716b3e1f1a2c3d4e5f60718:7:0",
+    "serverSeq": 123,
+    "clientSeq": 7,
+    "actor": "6716b3e1f1a2c3d4e5f60718",
+    "subject": "user:42",
+    "event": {
+      "type": "comment.mention",
+      "payload": { "commentId": "c-81", "mentioned": ["user:7"] }
+    }
+  }
+}
+```
+
+| Field | Description |
+|-------|-------------|
+| `attributes.key`, `attributes.issuedAt` | Same as for `DocumentRootChanged` |
+| `attributes.id` | `<document key>:<actor>:<clientSeq>:<event index>`. The same for every delivery of an event. Dedupe on it |
+| `attributes.serverSeq` | The server sequence the change was stored at |
+| `attributes.clientSeq` | The change's sequence on the client that made it |
+| `attributes.actor` | The actor ID (hex) of the client that made the change |
+| `attributes.subject` | The end user your [Auth Webhook](/docs/advanced/security#naming-the-end-user) named when it allowed the request that pushed the change. Omitted when empty |
+| `attributes.event.type` | The type the client attached |
+| `attributes.event.payload` | The payload the client attached, embedded as JSON, not as a string |
+
+Headers, signing and [retries](#retry-configuration) are the same as for `DocumentRootChanged`. Within one push, events are sent one after another, in `serverSeq` order and then in the order the client attached them.
+
+#### Limits
+
+| Limit | Value |
+|-------|-------|
+| Events per change | At most 10 |
+| `type` | 1–64 characters matching `^[a-z0-9][a-z0-9._-]*$` |
+| `payload` | Valid JSON, at most 4096 bytes in UTF-8 |
+| Events per push | At most 100 are delivered. The rest are dropped, and the server logs a warning |
+| Delivery deadline | One minute for all events of one push. Events not sent by then are dropped |
+
+A change that breaks a per-change limit fails the whole push with `InvalidArgument`. The SDK checks the same limits before it applies the change.
+
+#### Delivery
+
+Delivery is best effort:
+
+- **Events may be lost**: when the server crashes, when your endpoint stays down through the retries, or when the one-minute deadline passes.
+- **Events may be repeated**: when a push fails after the change is stored, the client retries it and the server delivers the events again with the same `id`, possibly with a different `serverSeq`.
+- **No ordering across pushes**: events from different pushes are delivered independently.
+
+Dedupe on `id`. It is unique only within one attachment of a document by one client: a client that detaches and attaches a fresh document with the same key starts `clientSeq` over and can reuse an `id`. When you need stronger uniqueness, put an app-level key, such as a comment ID, in the payload and dedupe on that.
+
+Events are never stored. They are not returned to clients on pull, so other clients never see them.
+
+```javascript
+app.post('/webhook', rawJson, async (req, res) => {
+  // Verify X-Signature-256 first. See Verifying Requests.
+  const { type, attributes } = JSON.parse(req.body.toString('utf8'));
+  if (type !== 'DocumentChangeEvent') {
+    return res.status(200).send('OK');
+  }
+
+  const { subject, event } = attributes;
+  if (event.type === 'comment.mention') {
+    // Dedupe on the comment ID so a repeated delivery sends one notification.
+    if (await markHandled(event.payload.commentId)) {
+      await notify(event.payload.mentioned, { from: subject });
+    }
+  }
+
+  res.status(200).send('OK');
+});
+```
+
 ### Example Webhook Server
 
 Here's a simple example of an Express.js webhook server:
@@ -208,9 +300,11 @@ app.listen(3000, () => {
 - **External system sync**: Keep external databases or services in sync with document changes
 - **Audit logging**: Record document change events for compliance
 - **Cache invalidation**: Invalidate caches when documents change
+- **Mention notifications**: Attach a `comment.mention` event when a comment mentions someone, and send the notification from your backend on `DocumentChangeEvent`
 
 ### Related Documentation
 
 - [Auth Webhook](/docs/advanced/security#auth-webhook) - For authorization and access control
+- [Attaching Events to a Change](/docs/sdks/js-sdk#attaching-events-to-a-change) - Attaching events from the JS SDK
 - [CLI Reference](/docs/tools/cli) - Complete CLI command reference
 - [Architecture Patterns](/docs/advanced/architecture-patterns) - Document lifecycle patterns
