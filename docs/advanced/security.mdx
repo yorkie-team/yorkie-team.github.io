@@ -212,6 +212,20 @@ HTTP Status Codes:
 - `401 Unauthorized`: Token is invalid or missing. The client receives `codes.Unauthenticated`
 - `403 Forbidden`: Token is valid but lacks required permissions. The client receives `codes.PermissionDenied`
 
+###### Naming the End User
+
+An allowing response may also carry an optional `subject`, at most 256 bytes, that names the end user the webhook verified, in your app's own terms:
+
+```json
+{
+  "allowed": true,
+  "reason": "ok",
+  "subject": "user:42"
+}
+```
+
+Yorkie reads `subject` only on a `200` response with `"allowed": true`, and caches it with that decision. It stamps the subject on the [`DocumentChangeEvent`](/docs/advanced/event-webhook#change-events) webhooks of the changes the request pushed, so your backend learns who made an edit from your own webhook rather than from the client. The subject is never stored or sent to a client. A longer `subject` on an allowing response makes the response invalid: the request is rejected like for any other invalid response, and nothing is cached. Servers before v0.7.33 ignore `subject`.
+
 ##### 5. Error Handling and Recovery
 
 Yorkie handles authentication failures based on the webhook response and HTTP status codes.
