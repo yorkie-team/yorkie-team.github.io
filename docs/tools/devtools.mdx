@@ -5,98 +5,129 @@ order: 61
 
 ## Devtools
 
-DevTools is a Chrome extension for developing with Yorkie. It visualizes Yorkie data, allows inspection, and enhances your development experience.
+DevTools is a Chrome extension for debugging Yorkie documents. It adds a `Yorkie 🐾` panel to Chrome Developer Tools that shows the document, the clients present on it, the changes that built it, and the connection and sync events around them.
+
+<Image alt="The Yorkie panel docked at the bottom of Chrome DevTools: a status bar with the document key, peers and change count, a collapsed History, the Document tree beside Presence with three named clients, and a collapsed Notifications pane" src="/assets/images/docs/devtools.png" width={1280} height={320} style={{ maxWidth: '800px' }} />
 
 ### Install the extension
 
-To get started, download the extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/yorkie-devtools/djhcelgbkggnbipeccnnbafbnljoikkc).
+Download the extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/yorkie-devtools/djhcelgbkggnbipeccnnbafbnljoikkc), then open Chrome Developer Tools (`⌥⌘I` on macOS, `Ctrl+Shift+I` elsewhere) and pick the `Yorkie 🐾` tab. If you do not see it, look in the `»` overflow menu of the DevTools tab bar.
 
-Once installed, you'll find the `Yorkie🐾` panel within Chrome Developer Tools.
+### Enable DevTools for a document
 
-<Image alt="devtools" src="/assets/images/docs/devtools.png" width={1400} height={900} style={{ maxWidth: '800px' }} />
-
-To use DevTools, set the `enableDevtools` option when creating the Document.
+The panel shows only documents created with the `enableDevtools` option. Turn it on in development builds only.
 
 ```javascript
 const doc = new yorkie.Document('docKey', {
-  enableDevtools: true, // Adjust the condition according to your situation
+  // DevTools records changes and posts document data to the page.
+  // Keep it off in production.
+  enableDevtools: import.meta.env.DEV, // or process.env.NODE_ENV === 'development'
 });
 ```
 
-With the [React SDK](/docs/sdks/react), pass the same option to `DocumentProvider`:
+With the [React SDK](/docs/sdks/react), pass the same option to `DocumentProvider`. `useYorkieDoc` takes it in its options too.
 
 ```jsx
-<DocumentProvider docKey="docKey" enableDevtools={true}>
+<DocumentProvider docKey="docKey" enableDevtools={import.meta.env.DEV}>
   {children}
 </DocumentProvider>
 ```
 
 <Alert status="warning">DevTools requires `@yorkie-js/sdk` v0.4.18 or later, the release that added the `enableDevtools` option. The extension and the SDK are released together and share a version number, so keep your SDK on the same version as the extension to avoid message-protocol mismatches.</Alert>
 
-### Key Features
+#### Keep it off in production
 
-Within the `Yorkie 🐾` panel, you will find the `History` pane at the top, the `Document` pane in the middle left, the `Presence` pane in the middle right, and the `Notifications` pane at the bottom. To give the Document pane more room, collapse the Presence pane with the `▸` button on the Document pane's toolbar, and expand it again with `◂`.
+While `enableDevtools` is on, the SDK does the following for that document, whether or not a DevTools panel is open:
 
-#### Document pane
+- It records the changes in memory: up to 1,000 change batches and 500 notifications per document. Past 1,000 batches the recording restarts from a snapshot of the whole document, so a page with frequent presence updates, such as cursors, serializes the document again every 1,000 batches.
+- It attaches the raw change to the document events it emits, so the payloads your own subscribers receive grow too.
+- It keeps the recording on `window.docEventsForReplayByDocKey`, and while a panel is connected it posts the document contents and every change to the page with `window.postMessage`. Any script on the page can read them, including third-party scripts and other extensions.
 
-- Visualize the rootObject structure that you have defined in the document.
-- CRDT insights:
-    - Clearly display data types for each CRDTElement using intuitive icons and informative tooltips.
-        - <Image alt="object icon" src="/assets/images/docs/devtools-icon-object.png" width={16} height={16} style={{ width: '16px' }}/><span>: object, </span>
-            <Image alt="array icon" src="/assets/images/docs/devtools-icon-array.png" width={16} height={16} style={{ width: '16px' }}/><span>: array, </span>
-            <Image alt="text icon" src="/assets/images/docs/devtools-icon-text.png" width={16} height={16} style={{ width: '16px' }}/><span>: text, </span>
-            <Image alt="tree icon" src="/assets/images/docs/devtools-icon-tree.png" width={16} height={16} style={{ width: '16px' }}/><span>: tree, </span>
-            <Image alt="counter icon" src="/assets/images/docs/devtools-icon-counter.png" width={16} height={16} style={{ width: '16px' }}/><span>: counter, </span>
-            <Image alt="primitive icon" src="/assets/images/docs/devtools-icon-primitive.png" width={16} height={16} style={{ width: '16px' }}/><span>: primitive</span>
-    - Click on any CRDTElement to see datatype-specific details tailored to your debugging needs.
-    <video autoPlay loop muted playsInline style={{ maxWidth: '800px' }}>
-        <source src="/assets/images/docs/devtools-document.mov"/>
-    </video>
-- View Options:
-    - By default, enjoy a JSON view for quick analysis.
-    - Explore tree data types with a graph view, offering a deeper understanding of the data structure.
-    <video autoPlay loop muted playsInline style={{ maxWidth: '800px' }}>
-        <source src="/assets/images/docs/devtools-view-option.mov"/>
-    </video>
+Gate the option on a build-time development flag, such as `import.meta.env.DEV` in Vite or `process.env.NODE_ENV === 'development'` in webpack and Next.js, rather than on a value a user can change at runtime.
 
-#### Presence pane
+### The panel
 
-- View clients participating in the document.
-- Access detailed data with a click.
-<video autoPlay loop muted playsInline style={{ maxWidth: '800px' }}>
-    <source src="/assets/images/docs/devtools-presence.mov"/>
-</video>
+From top to bottom, the panel shows the status bar, `History`, `Document` and `Presence` side by side, and `Notifications`. When DevTools is narrower than 640px, Document and Presence stack in one column. When the page has more than one document with DevTools enabled, pick one from the document selector. Drag the line below History, or the one between Document and Presence, to resize the panes; double-click it to restore the default size.
 
-#### History pane
+The panel follows the light or dark theme of Chrome DevTools.
 
-| Event Type | Document | Presence |
-| :------: | :------: | :------: |
-| Local Change  | <Image alt="object icon" src="/assets/images/docs/devtools-event-local-document.png" width={16} height={16} style={{ width: '16px' }}/> | <Image alt="object icon" src="/assets/images/docs/devtools-event-local-presence.png" width={16} height={16} style={{ width: '16px' }}/> |
-| Remote Change | <Image alt="object icon" src="/assets/images/docs/devtools-event-remote-document.png" width={16} height={16} style={{ width: '16px' }}/> | <Image alt="object icon" src="/assets/images/docs/devtools-event-remote-presence.png" width={16} height={16} style={{ width: '16px' }}/> |
+#### Status bar
 
-- Observe events occurring within the document.
-    - Local changes are highlighted in yellow, remote changes in blue, presence changes are represented by cursor icons and document changes are indicated by document-shaped icons.
-- Debug through time-travel and replay.
-    - Move the slider and click on an event to check event details and see how the document has changed.
-    - Navigate using the arrow buttons at the top right or the directional keys.
-    - To filter out presence changes, click the `Y` button next to the navigation buttons. Toggle it again to show all changes.
-    
-<video autoPlay loop muted playsInline style={{ maxWidth: '900px' }}>
-    <source src="/assets/images/docs/devtools-history.mov"/>
-</video>
+The status bar shows the connection, the sync status (`Sync failed` when the last sync did not go through), the number of peers and changes, and the number of local changes still pending. When Notifications holds an error or a warning, a badge such as `2 problems` appears; click it to open Notifications.
 
-#### Notifications pane
+#### History
 
-The `Notifications (N)` pane lists document events that are not part of the replay history, newest first, with the time the SDK observed each one. Click the `▸` button next to the title to expand the list.
+<Image alt="History with change 15 of 17 selected: a pending local change with a dashed ring on the change strip, its operation table and touched path, and the added row highlighted in the Document tree" src="/assets/images/docs/devtools-history.png" width={1280} height={800} style={{ maxWidth: '800px' }} />
 
-| Event | Detail shown |
-|-------|--------------|
-| `connection-changed` | The new stream connection status |
-| `sync-status-changed` | The new sync status |
-| `auth-error` | The method and the reason |
-| `epoch-mismatch` | The method |
-| `write-rejected` | The method and the error code |
-| `local-changes-dropped` | The reason and the number of dropped changes |
-| `persist-disabled` | The reason and the size in bytes |
+- The change strip shows every recorded change as a dot. Local changes are orange and remote changes blue; a filled dot is a document change and a hollow one a presence change.
+- The `Document` and `Presence` chips show or hide each kind of change. The text field filters changes by path, actor or message; with a filter set, the navigation buttons jump between matches.
+- Selecting a change shows a summary: who made it, its message, and a table of its operations with the paths they touched. The raw event is under `Raw event`.
+- Selecting a past change replays the document to that point. The toolbar reads `Viewing change N of M`, and `Back to live` returns to the latest change (`Back to latest` in an imported recording).
 
-These events help you find out why local edits did not reach the server, for example when the server refused a write or the SDK dropped local changes.
+Keyboard keys in History:
+
+| Key | Action |
+| :-- | :-- |
+| `←` or `↓` | Select the previous change |
+| `→` or `↑` | Select the next change |
+| `PageDown` / `PageUp` | Move 10 changes back / forward |
+| `Home` | Select the first change |
+| `End` | Select the latest change and go back to live |
+| `Esc` (in the filter) | Clear the filter |
+
+`↑`, `↓`, `PageDown` and `PageUp` work when the change strip has focus.
+
+#### Per-change sync state
+
+A local change says whether the server has it: `Pushed (as of server seq N)` or `Pending`. Pending changes get a dashed ring on the strip, and the status bar counts them. This needs `@yorkie-js/sdk` v0.7.33 or later; with v0.7.32 or older the state reads `Sync state unknown (SDK too old)`.
+
+#### Document
+
+- The tree shows the document with each element's CRDT type, such as object, array, text, tree, counter or primitive. Large containers start collapsed.
+- Search keys and values with the search field (`⌘F` / `Ctrl+F`; `Esc` clears it).
+- Rows touched by the selected change are highlighted.
+- Hover a row to copy its path or its value as JSON. Click a row, or press `Enter` on it, to open its details; the details header also copies the path. A tree element opens in a graph view, with a JSON view and a toggle for removed nodes.
+- The details follow the element, not its path, while you move through History. If a later change removed the element, the details say so: `This element was removed by a later change.`
+
+#### Presence
+
+The clients on the document, each with its color, name and short ID. Your own client is marked `(you)`, and the client that made the latest or the selected change is labeled.
+
+#### Notifications
+
+<Image alt="Notifications with two errors, Local changes dropped and Write rejected, each with a next step, and a 2 problems badge in the status bar" src="/assets/images/docs/devtools-notifications.png" width={1280} height={800} style={{ maxWidth: '800px' }} />
+
+Notifications lists document events that are not changes, with the time the SDK observed each one. Each row has a label, a severity (error, warning, info or OK), a summary, and a next step where one applies.
+
+| Label | Event |
+| :-- | :-- |
+| `Connection changed` | `connection-changed` |
+| `Sync status` | `sync-status-changed` |
+| `Auth error` | `auth-error` |
+| `Epoch mismatch` | `epoch-mismatch` |
+| `Write rejected` | `write-rejected` |
+| `Local changes dropped` | `local-changes-dropped` |
+| `Persistence disabled` | `persist-disabled` |
+
+`All` lists every event in the order it arrived, and `Problems` shows only errors and warnings. The pane opens by itself when a new error arrives. These events help you find out why local edits did not reach the server, for example when the server refused a write or the SDK dropped local changes.
+
+### Recordings
+
+Save what the panel shows to a file, and open it later or attach it to a bug report.
+
+- `Export` downloads `yorkie-<document key>-<yyyymmdd-hhmmss>.json`, a `yorkie-devtools-recording` file: every recorded change, the Notifications events, the document's checkpoint, and the SDK and DevTools versions.
+- `Import…` opens such a file, up to 20 MB. A banner says which file is shown and when it was exported, the status bar reads `Imported recording`, and every pane works on it as on a live page. `Return to live page` goes back to the inspected page.
+
+<Alert status="warning">A recording contains the document contents and the presence of every client in it, in plain text. Remove secrets and personal data before you attach it to a public issue.</Alert>
+
+### Troubleshooting
+
+**There is no `Yorkie 🐾` tab.** Check the `»` overflow menu of the DevTools tab bar. If it is not there either, make sure the extension is installed and enabled in `chrome://extensions`, then close and reopen DevTools.
+
+**The panel says there is no Yorkie document.** Check that the document is created with `enableDevtools` and that your development flag is actually true in the build you are running. Make sure the page runs `@yorkie-js/sdk` v0.4.18 or later, then reload the page.
+
+**History shows `Can't replay change N`.** The panel could not apply that change, so it shows the document as of the change before it. Click `Show change` to select the change and see the error. This usually means the recording is incomplete. Reload the page to restart the recording; if it happens again, [open an issue](https://github.com/yorkie-team/yorkie-js-sdk/issues) with that error.
+
+**The oldest changes are missing.** The SDK keeps the latest 1,000 change batches per document. Older ones are folded into a starting snapshot, so History cannot go back past it.
+
+**A notice says the page runs a newer SDK.** The page's `@yorkie-js/sdk` is a later release than the extension, so some views may be incomplete. Update the extension from `chrome://extensions`, or wait for the Chrome Web Store to update it.
