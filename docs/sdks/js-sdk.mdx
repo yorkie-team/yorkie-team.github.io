@@ -318,6 +318,39 @@ console.log(root.obj.name); // "yorkie"
 console.log(root.counter.getValue()); // 1
 ```
 
+#### Attaching Events to a Change
+
+The second argument of `update` can also be an options object, `{ message?, events? }`. A string still means the message. `events` are app-defined notices, each a `type` and a JSON `payload`, attached to the change. After the server stores the change, it sends each event to your backend through the [Event Webhook](/docs/advanced/event-webhook#change-events) as a `DocumentChangeEvent`. Events are never stored or sent to other clients.
+
+```javascript
+const comment = { id: 'c-81', text: 'Can you check this, @yuna?', mentioned: ['user:7'] };
+const event = {
+  type: 'comment.mention',
+  payload: { commentId: comment.id, mentioned: comment.mentioned },
+};
+
+if (doc.supportsChangeEvents()) {
+  doc.update((root) => {
+    root.comments.push(comment);
+  }, { message: 'add comment', events: [event] });
+} else {
+  // The server would drop the events. Edit without them and notify another way.
+  doc.update((root) => {
+    root.comments.push(comment);
+  }, 'add comment');
+}
+```
+
+`doc.supportsChangeEvents()` returns `true` when the document is attached and its server advertises the `change-events` capability (v0.7.33 or later). `update` checks events before the updater runs and throws without touching the document:
+
+| Error | When |
+|-------|------|
+| `ErrInvalidArgument` | More than 10 events, a `type` that is not 1–64 characters of `^[a-z0-9][a-z0-9._-]*$`, or a `payload` that is not JSON or is larger than 4096 bytes |
+| `ErrNotAttached` | The document is not attached |
+| `ErrUnimplemented` | The server does not advertise the `change-events` capability |
+
+Events ride on the change the updater makes, so an updater that records nothing throws `ErrInvalidArgument`. Undo and redo never carry events. Delivery is best effort: the capability is checked when the change is made, so if the server loses it before the push, such as during a downgrade, the events are dropped silently.
+
 #### Plain JavaScript Objects
 
 Convert Yorkie's JSONObject types to plain JavaScript objects using `toJS()`:
