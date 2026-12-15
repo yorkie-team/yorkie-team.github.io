@@ -174,10 +174,10 @@ Set initial presence data that will be shared with other participants:
 
 **enableDevtools:**
 
-Enable the [Devtools](/docs/tools/devtools) extension for debugging document state:
+Enable the [Devtools](/docs/tools/devtools) extension for debugging document state. Gate it on a build-time development flag, because it records changes and posts document data to the page; see [Keep it off in production](/docs/tools/devtools#keep-it-off-in-production).
 
 ```tsx
-<DocumentProvider docKey="my-doc" enableDevtools={true}>
+<DocumentProvider docKey="my-doc" enableDevtools={import.meta.env.DEV}>
   <MyApp />
 </DocumentProvider>
 ```

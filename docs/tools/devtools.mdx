@@ -47,7 +47,7 @@ Gate the option on a build-time development flag, such as `import.meta.env.DEV` 
 
 ### The panel
 
-From top to bottom, the panel shows the status bar, `History`, `Document` and `Presence` side by side, and `Notifications`. When DevTools is narrower than 640px, Document and Presence stack in one column. When the page has more than one document with DevTools enabled, pick one from the document selector.
+From top to bottom, the panel shows the status bar, `History`, `Document` and `Presence` side by side, and `Notifications`. When DevTools is narrower than 640px, Document and Presence stack in one column. When the page has more than one document with DevTools enabled, pick one from the document selector. Drag the line below History, or the one between Document and Presence, to resize the panes; double-click it to restore the default size.
 
 The panel follows the light or dark theme of Chrome DevTools.
 
@@ -62,21 +62,24 @@ The status bar shows the connection, the sync status (`Sync failed` when the las
 - The change strip shows every recorded change as a dot. Local changes are orange and remote changes blue; a filled dot is a document change and a hollow one a presence change.
 - The `Document` and `Presence` chips show or hide each kind of change. The text field filters changes by path, actor or message; with a filter set, the navigation buttons jump between matches.
 - Selecting a change shows a summary: who made it, its message, and a table of its operations with the paths they touched. The raw event is under `Raw event`.
-- Selecting a past change replays the document to that point. The toolbar reads `Viewing change N of M`, and `Back to live` returns to the latest change.
+- Selecting a past change replays the document to that point. The toolbar reads `Viewing change N of M`, and `Back to live` returns to the latest change (`Back to latest` in an imported recording).
 
 Keyboard keys in History:
 
 | Key | Action |
 | :-- | :-- |
-| `←` / `→` or `↑` / `↓` (on the strip) | Select the previous or next change |
-| `PageUp` / `PageDown` | Move 10 changes back or forward |
+| `←` or `↓` | Select the previous change |
+| `→` or `↑` | Select the next change |
+| `PageDown` / `PageUp` | Move 10 changes back / forward |
 | `Home` | Select the first change |
 | `End` | Select the latest change and go back to live |
 | `Esc` (in the filter) | Clear the filter |
 
+`↑`, `↓`, `PageDown` and `PageUp` work when the change strip has focus.
+
 #### Per-change sync state
 
-A local change says whether the server has it: `Pushed (as of server seq N)` or `Pending`. Pending changes get a dashed ring on the strip, and the status bar counts them. This needs the SDK release that ships with this panel; with an older SDK the state reads `Sync state unknown (SDK too old)`.
+A local change says whether the server has it: `Pushed (as of server seq N)` or `Pending`. Pending changes get a dashed ring on the strip, and the status bar counts them. This needs `@yorkie-js/sdk` v0.7.33 or later; with v0.7.32 or older the state reads `Sync state unknown (SDK too old)`.
 
 #### Document
 
@@ -113,7 +116,7 @@ Notifications lists document events that are not changes, with the time the SDK 
 Save what the panel shows to a file, and open it later or attach it to a bug report.
 
 - `Export` downloads `yorkie-<document key>-<yyyymmdd-hhmmss>.json`, a `yorkie-devtools-recording` file: every recorded change, the Notifications events, the document's checkpoint, and the SDK and DevTools versions.
-- `Import…` opens such a file, up to 20 MB. A banner says which file is shown and when it was exported, and every pane works on it as on a live page. `Return to live page` goes back to the inspected page.
+- `Import…` opens such a file, up to 20 MB. A banner says which file is shown and when it was exported, the status bar reads `Imported recording`, and every pane works on it as on a live page. `Return to live page` goes back to the inspected page.
 
 <Alert status="warning">A recording contains the document contents and the presence of every client in it, in plain text. Remove secrets and personal data before you attach it to a public issue.</Alert>
 
@@ -123,7 +126,7 @@ Save what the panel shows to a file, and open it later or attach it to a bug rep
 
 **The panel says there is no Yorkie document.** Check that the document is created with `enableDevtools` and that your development flag is actually true in the build you are running. Make sure the page runs `@yorkie-js/sdk` v0.4.18 or later, then reload the page.
 
-**History says replay stopped at a change.** The panel could not apply that change, so it shows the document as of the change before it. This usually means the recording is incomplete. Reload the page to restart the recording; if it happens again, [open an issue](https://github.com/yorkie-team/yorkie-js-sdk/issues) with the error shown in History.
+**History shows `Can't replay change N`.** The panel could not apply that change, so it shows the document as of the change before it. Click `Show change` to select the change and see the error. This usually means the recording is incomplete. Reload the page to restart the recording; if it happens again, [open an issue](https://github.com/yorkie-team/yorkie-js-sdk/issues) with that error.
 
 **The oldest changes are missing.** The SDK keeps the latest 1,000 change batches per document. Older ones are folded into a starting snapshot, so History cannot go back past it.
 
