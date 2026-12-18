@@ -9,7 +9,7 @@ import { ArchitectureDiagram, DashboardShowcase } from '@/components/illustratio
 import { DOCUMENT_CODE, PRESENCE_CODE, CHANNEL_CODE } from '@/codes/document';
 
 // The install snippet from the Widgets docs, pinned to the SDK version the site builds with.
-// One script defines all three elements.
+// One script defines all four elements.
 const WIDGETS_CODE = `<script
   type="module"
   src="https://cdn.jsdelivr.net/npm/@yorkie-js/widgets@${process.env.NEXT_PUBLIC_YORKIE_JS_VERSION}/dist/yorkie-js-widgets.js"
@@ -17,7 +17,8 @@ const WIDGETS_CODE = `<script
 
 <yorkie-presence api-key="YOUR_PUBLIC_API_KEY" cursors></yorkie-presence>
 <yorkie-counter api-key="YOUR_PUBLIC_API_KEY"></yorkie-counter>
-<yorkie-comments api-key="YOUR_PUBLIC_API_KEY"></yorkie-comments>`;
+<yorkie-comments api-key="YOUR_PUBLIC_API_KEY"></yorkie-comments>
+<yorkie-annotations api-key="YOUR_PUBLIC_API_KEY" area="main"></yorkie-annotations>`;
 
 // What this page covers, in page order. Each description restates its section's own copy.
 const PRODUCT_TOC: Array<{ term: string; href: string; desc: string; peers?: boolean }> = [
@@ -332,14 +333,15 @@ const Products: NextPage = () => {
             <div className="widgets_text">
               <strong className="sub_title" id="yorkie-comments">
                 <a href="#yorkie-comments">
-                  <code>&lt;yorkie-comments&gt;</code>, <code>&lt;yorkie-counter&gt;</code>, and{' '}
-                  <code>&lt;yorkie-presence&gt;</code>
+                  <code>&lt;yorkie-comments&gt;</code>, <code>&lt;yorkie-counter&gt;</code>,{' '}
+                  <code>&lt;yorkie-presence&gt;</code>, and <code>&lt;yorkie-annotations&gt;</code>
                 </a>
               </strong>
               <p className="sub_desc">
-                A live comment thread with reactions, a page-view counter small enough for a post&apos;s meta line, and
-                a strip of who is here now that can show their cursors over the page. Visitors take part without signing
-                up. Comments and the counter run on every post of the{' '}
+                A live comment thread with reactions, a page-view counter small enough for a post&apos;s meta line, a
+                strip of who is here now that can show their cursors over the page, and notes with sketches pinned to a
+                spot of the page for reviewing a draft together. Visitors take part without signing up. Comments and the
+                counter run on every post of the{' '}
                 <Link href="/blog" className="link">
                   Yorkie blog
                 </Link>
@@ -370,9 +372,13 @@ const Products: NextPage = () => {
                 <Link href="/examples/widgets-counter" className="link">
                   the counter
                 </Link>
-                , and{' '}
+                ,{' '}
                 <Link href="/examples/widgets-presence" className="link">
                   presence
+                </Link>
+                , and{' '}
+                <Link href="/examples/widgets-annotations" className="link">
+                  annotations
                 </Link>
                 .
               </p>
