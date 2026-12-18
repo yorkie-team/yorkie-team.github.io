@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Annotations Widget · Yorkie Examples</title>
+    <!--
+      Host page for the live <yorkie-annotations> example at /examples/widgets-annotations.
+      Each pane of that page loads this file in an iframe, so every pane is a separate
+      visitor of the same page. Notes are pinned over #board, a card with a fixed aspect
+      ratio whose contents scale with its width, so a spot on the card is the same spot in
+      every pane however wide the pane is. Inside it is a small draft of a landing page,
+      the kind of page people review together. The parent passes everything as query params:
+
+        v    widget version (the site's JS SDK version)
+        doc  document key, one per day, computed once by the parent so all panes agree
+        rpc  Yorkie API address
+        key  public API key of the examples project (omitted for a local server)
+
+      Opened on its own, the page falls back to a daily key and the widget's defaults.
+    -->
+    <style>
+      @font-face {
+        font-family: Pretendard;
+        font-weight: 400;
+        font-display: swap;
+        src: url('/assets/fonts/Pretendard-Regular.woff') format('woff');
+      }
+      @font-face {
+        font-family: Pretendard;
+        font-weight: 600;
+        font-display: swap;
+        src: url('/assets/fonts/Pretendard-SemiBold.woff') format('woff');
+      }
+      /* The site's warm gray scale (styles/base/_color.scss) and its orange. */
+      :root {
+        --paper: #fefdfb;
+        --ink: #332e2b;
+        --ink-body: #514c49;
+        --ink-quiet: #6e6966;
+        --hairline: #e2dedb;
+        --tile: #f4f1ee;
+        --shape: #c2bdba;
+        --accent: #fc8539;
+        --on-accent: #332e2b;
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        --paper: #332e2b;
+        --ink: #fefdfb;
+        --ink-body: #faf8f6;
+        --ink-quiet: #c2bdba;
+        --hairline: #6e6966;
+        --tile: #3f3a37;
+        --shape: #6e6966;
+        color-scheme: dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme]) {
+          --paper: #332e2b;
+          --ink: #fefdfb;
+          --ink-body: #faf8f6;
+          --ink-quiet: #c2bdba;
+          --hairline: #6e6966;
+          --tile: #3f3a37;
+          --shape: #6e6966;
+          color-scheme: dark;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--paper);
+      }
+      body {
+        color: var(--ink-body);
+        font:
+          16px/1.6 Pretendard,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      ::selection {
+        background: rgba(252, 133, 57, 0.32);
+      }
+      main {
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 16px 20px;
+      }
+      .page_head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 16px;
+        margin: 0 0 16px;
+      }
+      h1 {
+        margin: 0;
+        color: var(--ink);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+        text-wrap: balance;
+      }
+      /* The area notes are pinned over. Its height follows its width and everything inside is
+         sized in container units, so the layout is the same at every pane size. It also shrinks
+         to fit a short pane, leaving room for the heading above it. */
+      #board {
+        container-type: inline-size;
+        width: min(100%, (100vh - 84px) * 2.5);
+        margin: 0 auto;
+        aspect-ratio: 5 / 2;
+        display: flex;
+        flex-direction: column;
+        gap: 2.4cqi;
+        padding: 2.6cqi 3.4cqi;
+        border: 1px solid var(--hairline);
+        border-radius: 8px;
+        overflow: hidden;
+        user-select: none;
+      }
+      /* The draft under review: a small landing page with a nav, a hero, and three features. */
+      .draft_nav {
+        display: flex;
+        align-items: center;
+        gap: 2.6cqi;
+        color: var(--ink-quiet);
+        font-size: 1.9cqi;
+        line-height: 1;
+      }
+      .draft_logo {
+        display: flex;
+        align-items: center;
+        gap: 1cqi;
+        margin-right: auto;
+        color: var(--ink);
+        font-size: 2.2cqi;
+        font-weight: 600;
+      }
+      .draft_logo::before {
+        content: '';
+        width: 2.2cqi;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      .draft_signin {
+        padding: 0.7cqi 1.5cqi;
+        border: 0.2cqi solid var(--hairline);
+        border-radius: 0.8cqi;
+        color: var(--ink);
+      }
+      .draft_hero {
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        gap: 3.4cqi;
+        flex: 1;
+        min-height: 0;
+      }
+      .draft_copy {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 1.4cqi;
+      }
+      .draft_title {
+        margin: 0;
+        color: var(--ink);
+        font-size: 4.2cqi;
+        font-weight: 600;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+      }
+      .draft_text {
+        margin: 0;
+        font-size: 2cqi;
+        line-height: 1.4;
+      }
+      .draft_cta {
+        align-self: flex-start;
+        padding: 1.1cqi 2.4cqi;
+        border-radius: 0.8cqi;
+        background: var(--accent);
+        color: var(--on-accent);
+        font-size: 1.9cqi;
+        font-weight: 600;
+        line-height: 1;
+      }
+      /* Hero art: a sun over two ridges. */
+      .draft_art {
+        position: relative;
+        border-radius: 1.2cqi;
+        background: var(--tile);
+        overflow: hidden;
+      }
+      .draft_art span {
+        position: absolute;
+        display: block;
+      }
+      .draft_art .sun {
+        right: 16%;
+        top: 14%;
+        width: 14%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      .draft_art .ridge {
+        bottom: 0;
+        background: var(--shape);
+        clip-path: polygon(0 100%, 50% 0, 100% 100%);
+      }
+      .draft_art .ridge1 {
+        left: -8%;
+        width: 70%;
+        height: 70%;
+      }
+      .draft_art .ridge2 {
+        left: 40%;
+        width: 70%;
+        height: 50%;
+        opacity: 0.7;
+      }
+      .draft_features {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 2.4cqi;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .draft_features li {
+        display: flex;
+        align-items: center;
+        gap: 1.1cqi;
+        padding: 1.1cqi;
+        border: 0.2cqi solid var(--hairline);
+        border-radius: 1cqi;
+        color: var(--ink);
+        font-size: 1.9cqi;
+        font-weight: 600;
+        line-height: 1.2;
+      }
+      .draft_features li::before {
+        content: '';
+        flex: none;
+        width: 2.6cqi;
+        aspect-ratio: 1;
+        border-radius: 0.6cqi;
+        background: var(--shape);
+      }
+      .demo_error {
+        color: var(--ink-quiet);
+        font-size: 14px;
+      }
+    </style>
+    <script>
+      // Follow the site theme when framed by it (same origin): the site toggles `.darkmode` on <html>.
+      // Opened on its own, the page follows the system preference through the media query above.
+      (function () {
+        var root = document.documentElement;
+        var host;
+        try {
+          host = window.parent !== window ? window.parent.document.documentElement : null;
+        } catch (e) {
+          host = null;
+        }
+        if (!host) return;
+        var sync = function () {
+          root.setAttribute('data-theme', host.classList.contains('darkmode') ? 'dark' : 'light');
+        };
+        sync();
+        new MutationObserver(sync).observe(host, { attributes: true, attributeFilter: ['class'] });
+      })();
+    </script>
+  </head>
+  <body>
+    <main>
+      <div class="page_head">
+        <h1>Review the launch page</h1>
+        <span id="annotations"></span>
+      </div>
+      <div id="board">
+        <nav class="draft_nav" aria-label="Draft navigation">
+          <span class="draft_logo">Trailhead</span>
+          <span>Trips</span>
+          <span>Guides</span>
+          <span>Pricing</span>
+          <span class="draft_signin">Sign in</span>
+        </nav>
+        <div class="draft_hero">
+          <div class="draft_copy">
+            <p class="draft_title">Plan the trip together</p>
+            <p class="draft_text">One map, one packing list, and one budget for everyone who is going.</p>
+            <span class="draft_cta">Start planning</span>
+          </div>
+          <div class="draft_art" aria-hidden="true">
+            <span class="sun"></span><span class="ridge ridge1"></span><span class="ridge ridge2"></span>
+          </div>
+        </div>
+        <ul class="draft_features">
+          <li>Shared map</li>
+          <li>Packing list</li>
+          <li>Split costs</li>
+        </ul>
+      </div>
+    </main>
+    <script>
+      (function () {
+        var params = new URLSearchParams(location.search);
+        var mount = document.getElementById('annotations');
+
+        // Only an exact release version reaches the script URL, never a path or a range.
+        var version = params.get('v') || '';
+        if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(version)) {
+          mount.outerHTML =
+            '<span class="demo_error">This demo needs a widget version. Open it from the Yorkie examples page.</span>';
+          return;
+        }
+
+        // Same rule as the widget: 4-120 characters from a-z A-Z 0-9 - . _ ~
+        var doc = params.get('doc') || '';
+        if (!/^[a-zA-Z0-9\-._~]{4,120}$/.test(doc)) {
+          doc = 'widgets-annotations-' + new Date().toISOString().substring(0, 10).replace(/-/g, '');
+        }
+
+        // Every pane stands for a different visitor, but the panes share this site's storage, where
+        // the widget keeps one name and id per browser. Hiding storage from this frame makes the
+        // widget pick a fresh identity for each pane load, as it does in a sandboxed frame. A note
+        // can then be deleted only from the pane load that posted it, which is fine for a demo.
+        try {
+          Object.defineProperty(window, 'localStorage', {
+            configurable: true,
+            get: function () {
+              throw new DOMException('Storage is off in this demo.', 'SecurityError');
+            },
+          });
+        } catch (e) {
+          // The panes share an identity. The demo still works.
+        }
+
+        var el = document.createElement('yorkie-annotations');
+        el.setAttribute('document-key', doc);
+        el.setAttribute('theme', 'auto');
+        el.setAttribute('area', '#board');
+
+        var key = params.get('key') || '';
+        if (/^[A-Za-z0-9]+$/.test(key)) el.setAttribute('api-key', key);
+
+        var rpc = params.get('rpc') || '';
+        try {
+          var url = new URL(rpc);
+          if (url.protocol === 'https:' || url.protocol === 'http:') el.setAttribute('rpc-addr', url.origin);
+        } catch (e) {
+          // Leave rpc-addr unset: the widget defaults to https://api.yorkie.dev.
+        }
+
+        mount.replaceWith(el);
+
+        var script = document.createElement('script');
+        script.type = 'module';
+        script.src = 'https://cdn.jsdelivr.net/npm/@yorkie-js/widgets@' + version + '/dist/yorkie-js-widgets.js';
+        document.head.appendChild(script);
+      })();
+    </script>
+  </body>
+</html>
