@@ -101,9 +101,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 8px 16px;
-        /* Room for the pen row that hangs below the strip while annotating, so it does not
-           cover the top of the board. */
-        margin: 0 0 40px;
+        margin: 0 0 16px;
       }
       h1 {
         margin: 0;
@@ -118,7 +116,7 @@
          to fit a short pane, leaving room for the heading above it. */
       #board {
         container-type: inline-size;
-        width: min(100%, (100vh - 108px) * 2.5);
+        width: min(100%, (100vh - 84px) * 2.5);
         margin: 0 auto;
         aspect-ratio: 5 / 2;
         display: flex;
