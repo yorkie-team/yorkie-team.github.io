@@ -138,7 +138,7 @@ While you test on a local server, add its origin, such as `http://localhost:1313
 
 Each comment thread is one Yorkie [Document](/docs/sdks/js-sdk#document), and the reader count comes from a [Channel](/docs/sdks/js-sdk#channel) derived from the same key. In the recording above, the comment and the reaction travel through the Document, and the count through the Channel.
 
-The entry script is small (about 40 KB gzip): it defines the elements and draws their frame, then loads the SDK (about 205 KB gzip) while the browser is idle. Annotations loads one more file for its notes layer (about 23 KB gzip) when it connects. The comments widget connects only when it scrolls within 200px of the viewport; the counter, presence, and annotations connect once the page is idle. Each releases its connection when the element leaves the page. All UI lives in a Shadow DOM, and comment text is rendered as text, never as HTML.
+The entry script is small (about 41 KB gzip): it defines the elements and draws their frame, then loads the SDK (about 205 KB gzip) while the browser is idle. Annotations loads one more file for its notes layer (about 27 KB gzip) when it connects. The comments widget connects only when it scrolls within 200px of the viewport; the counter, presence, and annotations connect once the page is idle. Each releases its connection when the element leaves the page. All UI lives in a Shadow DOM, and comment text is rendered as text, never as HTML.
 
 ### Counter
 
@@ -147,7 +147,7 @@ The entry script is small (about 40 KB gzip): it defines the elements and draws 
 <ThemeImage
   light="/assets/images/docs/widgets-counter-light.webp"
   dark="/assets/images/docs/widgets-counter-dark.webp"
-  alt="The counter at the end of a blog post's meta line, after the date and 7 min read: a dark strip with a live dot, Reading now 03 and Views 1248 in digit tiles."
+  alt="The counter at the end of a blog post's meta line, after the date and 7 min read: a dark strip with a live dot, Reading now 3 and Views 1248 in digit tiles."
   width={1600}
   height={1000}
 />
@@ -178,7 +178,7 @@ Unlike the comment strip, the counter's strip never folds, since the counts are 
 - **Can run a little low**: a visitor who leaves before the counter connects is not counted, and a refused increment is not retried. It never double counts.
 - **Connects when the page is idle**: comments wait until they scroll into view, but the counter connects once the page is idle, wherever it sits. A counter in a footer still counts readers who never scroll that far, and every page load opens its connection, whether or not the reader sees it.
 
-Up to 999,999 the strip shows every digit. From a million it shows `1.2M`, `12M`, `1.2B` and so on, cut down rather than rounded up. Screen readers get the full number.
+Up to 999,999 the strip shows every digit, with the first tile left blank for a single one. From a million it shows `1.2M`, `12M`, `1.2B` and so on, cut down rather than rounded up. Screen readers get the full number.
 
 #### Attributes and Document Key
 
@@ -220,7 +220,7 @@ When the counter cannot start, the message appears under the strip.
 <ThemeImage
   light="/assets/images/docs/widgets-presence-light.webp"
   dark="/assets/images/docs/widgets-presence-dark.webp"
-  alt="A blog post with the presence strip above its title: Here now 04 and four colored dots. Over the text, two other visitors' cursors carry their names, and a short stroke of ink fades under one line."
+  alt="A blog post with the presence strip above its title: Here now 4 and four colored dots. Over the text, two other visitors' cursors carry their names, and a short stroke of ink fades under one line."
   width={1600}
   height={1000}
 />
@@ -308,7 +308,7 @@ When presence cannot start, the message appears under the strip.
 <ThemeImage
   light="/assets/images/docs/widgets-annotations-light.webp"
   dark="/assets/images/docs/widgets-annotations-dark.webp"
-  alt="A landing page draft under review, with the annotations strip above it: Notes 02 open. A red circle around the headline carries marker 1, with a badge for its one reply. Its card is open with previous and next buttons, the note, Replay and Resolve, the reply, and a reply field with a name field. Marker 2 is a pin on the Start planning button, and another visitor is still underlining the navigation, tagged with their name."
+  alt="A landing page draft under review, with the annotations strip above it: Notes 2 open. A red circle around the headline carries a red marker 1, the color of its sketch, with a badge for its one reply. Its card is open with previous and next buttons, the note, Replay and Resolve, the reply, and a reply field with a name field. Marker 2 is a pin on the Start planning button, a small hollow dot on the picture is a resolved note, and another visitor is still underlining the navigation, tagged with their name."
   width={1600}
   height={1000}
 />
@@ -336,31 +336,41 @@ The count is a button too: it opens the next open note and scrolls it into view 
 
 While annotating, `Cmd+Z` or `Ctrl+Z` takes the last stroke off, and with Shift puts it back. Escape on an empty pin discards it. On a sketch or a note with text, the first Escape asks ("Press Esc again to discard"), and a second one within four seconds discards it. Escape with no unposted note, or the toggle, leaves annotate mode.
 
-While a visitor draws, everyone else sees the sketch grow, with "Amber Otter is annotating" beside it. The sketch is not stored until it is posted: it vanishes if the visitor discards it or leaves first. Posting stores the sketch and the text together.
+While a visitor draws, everyone else sees the sketch grow, with "Amber Otter is annotating" beside it. The sketch is not stored until it is posted: it vanishes if the visitor discards it or leaves first. Posting stores the sketch and the text together, and the page element under the sketch or pin (see [Where Notes Land](#where-notes-land)).
 
 #### Reading and Resolving
 
-Posted notes show as numbered markers over `area`, in the author's color, with their sketches. A marker with replies carries their count. Selecting a marker opens the note:
+Posted notes show as numbered markers over `area`, in the color of the note's sketch (a text pin keeps its author's color), with their sketches. A marker with replies carries their count. Selecting a marker opens the note:
 
 - **Replay**: redraws the sketch stroke by stroke, at the speed it was drawn.
 - **Replies**: the replies so far and a field for a new one, with a name field while the visitor has no saved name.
 - **Previous** and **Next**: step through the open notes.
-- **Resolve** or **Reopen**: resolving records who and when, shown as "Resolved by Ana · 12:04". A resolved note keeps its marker in a lighter style and hides its sketch until it is opened. The strip counts only the open notes.
+- **Resolve** or **Reopen**: resolving records who and when, shown as "Resolved by Ana · 12:04". A resolved note shrinks to a small hollow dot and hides its sketch; hovering or focusing the dot, or opening the note, brings both back. The strip counts only the open notes.
 - **Delete**: shown to the note's author, in the browser that posted it.
 
 Names are the ones visitors use in comments, kept in their browser. A visitor who has not set one posts, replies, and resolves under their random presence name, such as "Amber Otter".
 
 #### Where Notes Land
 
-A note's spot and sketch are stored as fractions of `area`'s width and height, as presence cursors are, plus the width `area` had when the note was drawn. So pick an `area` whose layout does not reflow with the window width, such as a fixed-width page, an app frame, or a mockup. On text that reflows, a sketch can land on different words in a narrower window.
+A note follows the element it was pinned on. When it is posted, the widget finds the element under the note's spot inside `area` (a sketch uses its top-right corner) and stores a selector for it, either its `id` or a path of `:nth-of-type` steps from `area`, plus the spot as a fraction of the element's box. Markers and sketches are placed again when the page reflows, resizes, or changes, so a note stays on its paragraph in a narrower window or after a redeploy. A sketch keeps the size it was drawn at and moves with its element. A path anchor also keeps a hash of the element's opening text, so a paragraph inserted before it does not move the note onto the next one.
 
-When a viewer's `area` is more than 10% narrower or wider than when the note was drawn, the marker is dashed and the note says the sketch may not line up. A redeploy that moves the layout moves the notes the same way.
+Give landmark sections an `id`: an `id` anchor survives anything but removing the element or its `id`.
+
+A note with no anchor, or whose element is gone, falls back to fractions of `area`'s width and height, as presence cursors do, plus the width `area` had when it was drawn. When a viewer's `area` is more than 10% narrower or wider than that, the marker is dashed and the note says the sketch may not line up. Anchored notes are never dashed. For the fallback, pick an `area` whose layout does not reflow with the window width, such as a fixed-width page, an app frame, or a mockup.
 
 As with presence, pick an `area` that scrolls with the page itself, not one inside a nested scroller. If `area` matches nothing yet, the notes wait for it.
 
+Known limits:
+
+- A path anchor falls back when the first 80 characters of its element's text change. An `id` anchor does not care.
+- A pin in a gap or margin with only `area` under it, or off screen when it is dropped, gets no anchor.
+- An element more than 8 steps below the nearest `id` or `area` anchors to its nearest ancestor that fits, so the box is coarser.
+- After text reflows, a sketch moves with its element but may no longer circle the same words.
+- A page that adds or removes elements in `area` every frame makes the widget look each anchored note up again every frame, up to 200 lookups. Scrolling alone does not.
+
 #### Touch, Keyboard, and Motion
 
-- **Touch screens**: phones and tablets can open notes, reply, resolve, replay, and pin text notes. The toggle reads **Pin** (then **Done**), a tap on the page drops a pin, and a drag scrolls the page as usual. Drawing needs a mouse, a pen, or a trackpad for now, so touch screens get no pen chip.
+- **Touch screens**: phones and tablets can open notes, reply, resolve, replay, pin text notes, and draw. The toggle reads **Pin** (then **Done**), and the pen chip is there too. Its popover starts with **Pin only**: a tap drops a pin, and a drag scrolls the page as usual. Pick a color, a size, or the eraser to draw: a one-finger drag draws, a tap still pins, and **Done** goes back to scrolling. A second finger cancels the stroke in progress. A stroke opens the note card without focusing its text, so the keyboard stays down.
 - **Keyboard and screen readers**: the markers are buttons in note order, labeled with the author, the reply count, and the start of the text ("Note 2 by Ana, 3 replies: …"), and a note opens as a dialog that Escape closes, returning focus to its marker. Turning Annotate on from the keyboard moves focus to the page area: the arrow keys move a pin, which starts in the middle of the visible part of `area` (with Shift, in larger steps), Enter drops it, and focus moves to the note's text. The pen popover moves with the arrow keys and returns focus to its chip on Escape. New notes from others are announced, and so is what others do to the visitor's own notes ("Ana replied to your note 2.", "Ana resolved your note 2."), never the visitor's own changes from another tab.
 - **Reduced motion**: with `prefers-reduced-motion`, Replay is hidden and the sketch shows in full.
 
@@ -380,7 +390,7 @@ yorkie-annotations {
 }
 ```
 
-Markers take each author's color and sketches the pen color they chose. The pen's four colors read on light and dark pages alike, and the variables do not change them.
+Markers take the color of their note's sketch, or the author's color for a text pin, and sketches the pen color they were drawn in. The pen's four colors read on light and dark pages alike, and the variables do not change them.
 
 #### Annotations Troubleshooting
 
@@ -394,7 +404,7 @@ When annotations cannot start, the strip shows a status word and the message app
 | Couldn’t load the notes. The widget’s code didn’t load. Check your connection.                            | The second file with the notes layer could not be fetched. Select **Try again** once the page is back online.      |
 
 - **No markers show**: check that the selector in `area` matches an element on the page, and that **Hide notes** is off.
-- **Sketches miss their target**: `area` reflowed, or the page was redeployed with a new layout since the note was drawn. Pick an element with a fixed layout; notes keep the fractions they were drawn at.
+- **Sketches miss their target**: the note fell back to fractions of `area`, because it has no anchor or its element is gone (a removed section, a changed `id`, or edited text under a path anchor). The marker is dashed when `area`'s width changed too. Give landmark sections an `id` so a note keeps its element.
 - **Updates stop on a self-hosted server**: see [Presence Troubleshooting](#presence-troubleshooting). Annotations keeps one connection open, like presence.
 
 ### Trust Model and Limits

@@ -72,7 +72,7 @@ const SHOWCASES = [
     video: '/assets/videos/showcase/widgets.mp4',
     poster: '/assets/images/showcase/widgets.webp',
     label:
-      'Two browser windows open the same blog post: the reading count goes from 01 to 02, a comment typed in one window appears in the other, and a reaction lands on it.',
+      'Two browser windows open the same blog post: the reading count goes from 1 to 2, a comment typed in one window appears in the other, and a reaction lands on it.',
     peers: 2,
     action: { label: 'Add to your site', href: '/docs/sdks/widgets' },
     source: 'https://github.com/yorkie-team/yorkie-js-sdk/tree/main/packages/widgets',
