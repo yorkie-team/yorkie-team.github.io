@@ -138,7 +138,7 @@ While you test on a local server, add its origin, such as `http://localhost:1313
 
 Each comment thread is one Yorkie [Document](/docs/sdks/js-sdk#document), and the reader count comes from a [Channel](/docs/sdks/js-sdk#channel) derived from the same key. In the recording above, the comment and the reaction travel through the Document, and the count through the Channel.
 
-The entry script is small (about 36 KB gzip): it defines the elements and draws their frame, then loads the SDK (about 205 KB gzip) while the browser is idle. Annotations loads one more file for its notes layer (about 17 KB gzip) when it connects. The comments widget connects only when it scrolls within 200px of the viewport; the counter, presence, and annotations connect once the page is idle. Each releases its connection when the element leaves the page. All UI lives in a Shadow DOM, and comment text is rendered as text, never as HTML.
+The entry script is small (about 40 KB gzip): it defines the elements and draws their frame, then loads the SDK (about 205 KB gzip) while the browser is idle. Annotations loads one more file for its notes layer (about 23 KB gzip) when it connects. The comments widget connects only when it scrolls within 200px of the viewport; the counter, presence, and annotations connect once the page is idle. Each releases its connection when the element leaves the page. All UI lives in a Shadow DOM, and comment text is rendered as text, never as HTML.
 
 ### Counter
 
@@ -308,7 +308,7 @@ When presence cannot start, the message appears under the strip.
 <ThemeImage
   light="/assets/images/docs/widgets-annotations-light.webp"
   dark="/assets/images/docs/widgets-annotations-dark.webp"
-  alt="A landing page draft under review, with the annotations strip above it: Notes 02 open. A red circle around the headline carries marker 1, whose card is open with the note, a reply, and Replay and Resolve buttons. Marker 2 is a pin on the Start planning button, and another visitor is still underlining the navigation, tagged with their name."
+  alt="A landing page draft under review, with the annotations strip above it: Notes 02 open. A red circle around the headline carries marker 1, with a badge for its one reply. Its card is open with previous and next buttons, the note, Replay and Resolve, the reply, and a reply field with a name field. Marker 2 is a pin on the Start planning button, and another visitor is still underlining the navigation, tagged with their name."
   width={1600}
   height={1000}
 />
@@ -329,21 +329,26 @@ It also takes the same [attributes](#attributes) as the other widgets. Like the 
 
 The strip shows a live dot, the number of open notes, and two toggles:
 
-- **Annotate**: turns the pen on over `area`. Drag to draw; the strip offers four colors, three sizes, and an eraser for strokes not posted yet. A click without dragging drops a pin for a text-only note. A card opens next to the sketch or pin for the text and a name, with **Post** and **Discard**. Escape discards the unposted note, and a second Escape leaves annotate mode.
+- **Annotate**: turns the pen on over `area`, with a caption under the strip ("Draw on the page or click to pin a note · Esc to stop") until the first stroke or pin. The caption hangs over the page rather than pushing it down, so nothing moves under the pen. Drag to draw. A pen chip on the strip shows the current color and size; it opens a small popover with four colors, three sizes, and an eraser for strokes not posted yet, which closes on a pick, Escape, or a click outside. A click without dragging drops a pin for a text-only note, shown dashed until it is posted. A card opens next to the sketch or pin for the text and a name, with **Post** and **Discard**. Annotate stays on after **Post**, with the same pen, for the next note.
 - **Hide notes**: hides every note on the page until pressed again. Annotating shows them.
+
+The count is a button too: it opens the next open note and scrolls it into view (with Shift, the previous one), showing hidden notes first.
+
+While annotating, `Cmd+Z` or `Ctrl+Z` takes the last stroke off, and with Shift puts it back. Escape on an empty pin discards it. On a sketch or a note with text, the first Escape asks ("Press Esc again to discard"), and a second one within four seconds discards it. Escape with no unposted note, or the toggle, leaves annotate mode.
 
 While a visitor draws, everyone else sees the sketch grow, with "Amber Otter is annotating" beside it. The sketch is not stored until it is posted: it vanishes if the visitor discards it or leaves first. Posting stores the sketch and the text together.
 
 #### Reading and Resolving
 
-Posted notes show as numbered markers over `area`, in the author's color, with their sketches. Selecting a marker opens the note:
+Posted notes show as numbered markers over `area`, in the author's color, with their sketches. A marker with replies carries their count. Selecting a marker opens the note:
 
 - **Replay**: redraws the sketch stroke by stroke, at the speed it was drawn.
-- **Replies**: the replies so far and a field for a new one.
-- **Resolve** or **Reopen**: a resolved note keeps its marker in a lighter style and hides its sketch until it is opened. The strip counts only the open notes.
+- **Replies**: the replies so far and a field for a new one, with a name field while the visitor has no saved name.
+- **Previous** and **Next**: step through the open notes.
+- **Resolve** or **Reopen**: resolving records who and when, shown as "Resolved by Ana · 12:04". A resolved note keeps its marker in a lighter style and hides its sketch until it is opened. The strip counts only the open notes.
 - **Delete**: shown to the note's author, in the browser that posted it.
 
-Names are the ones visitors use in comments, kept in their browser. A visitor who has not set one posts under their random presence name, such as "Amber Otter".
+Names are the ones visitors use in comments, kept in their browser. A visitor who has not set one posts, replies, and resolves under their random presence name, such as "Amber Otter".
 
 #### Where Notes Land
 
@@ -355,8 +360,8 @@ As with presence, pick an `area` that scrolls with the page itself, not one insi
 
 #### Touch, Keyboard, and Motion
 
-- **Touch screens**: phones and tablets can open notes, reply, resolve, and replay. Drawing and pinning need a mouse, a pen, or a trackpad for now, so the Annotate toggle is hidden on touch screens.
-- **Keyboard and screen readers**: the markers are buttons in note order, labeled with the author and the start of the text, and a note opens as a dialog that Escape closes, returning focus to its marker. Turning Annotate on from the keyboard moves focus to the page area: the arrow keys move a pin (with Shift, in larger steps), Enter drops it, and focus moves to the note's text. New notes from others are announced.
+- **Touch screens**: phones and tablets can open notes, reply, resolve, replay, and pin text notes. The toggle reads **Pin** (then **Done**), a tap on the page drops a pin, and a drag scrolls the page as usual. Drawing needs a mouse, a pen, or a trackpad for now, so touch screens get no pen chip.
+- **Keyboard and screen readers**: the markers are buttons in note order, labeled with the author, the reply count, and the start of the text ("Note 2 by Ana, 3 replies: …"), and a note opens as a dialog that Escape closes, returning focus to its marker. Turning Annotate on from the keyboard moves focus to the page area: the arrow keys move a pin, which starts in the middle of the visible part of `area` (with Shift, in larger steps), Enter drops it, and focus moves to the note's text. The pen popover moves with the arrow keys and returns focus to its chip on Escape. New notes from others are announced, and so is what others do to the visitor's own notes ("Ana replied to your note 2.", "Ana resolved your note 2."), never the visitor's own changes from another tab.
 - **Reduced motion**: with `prefers-reduced-motion`, Replay is hidden and the sketch shows in full.
 
 #### Annotations Document Key
