@@ -96,6 +96,14 @@ export const EXAMPLES: Example[] = [
     category: [CATEGORIES.PRESENCE],
   },
   {
+    id: 'widgets-annotations',
+    title: 'Annotations Widget',
+    desc: 'Notes and sketches pinned to spots of a page, which others watch live, replay, reply to and resolve.',
+    thumbnail: 'widgets-annotations.webp',
+    platform: 'web',
+    category: [CATEGORIES.CANVAS_TOOL, CATEGORIES.PRESENCE],
+  },
+  {
     id: 'simultaneous-cursors',
     title: 'Simultaneous Cursors',
     desc: 'Live cursors and reactions through Presence, a shared pen whose ink is saved to the Document, and a leaderboard kept in Counters, built with Yorkie React.',
