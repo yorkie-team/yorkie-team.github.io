@@ -20,6 +20,10 @@ Always run before submitting:
 npm run lint && npm run build
 ```
 
+## Language
+
+Write code comments, docs, commit messages, and PRs in English.
+
 ## Before → After Screenshots
 
 A PR that changes what a visitor sees (UI, CSS, layout, components, or content whose layout changes) carries Before → After
